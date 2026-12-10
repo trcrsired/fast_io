@@ -9,7 +9,30 @@
 // Every name used below has to come from the module, so this fails to compile
 // the moment fast_io_inc/algorithms.inc stops exporting something.
 #include <cstddef>
+#include <cstdint>
 import fast_io;
+
+struct module_engine
+{
+	using result_type = ::std::uint_least32_t;
+
+	static inline constexpr result_type min() noexcept
+	{
+		return 0;
+	}
+	static inline constexpr result_type max() noexcept
+	{
+		return 0xffffffffu;
+	}
+
+	inline constexpr result_type generate() noexcept
+	{
+		state = state * 1664525u + 1013904223u;
+		return state;
+	}
+
+	result_type state{1};
+};
 
 struct point
 {
@@ -154,7 +177,7 @@ int main()
 		m.resize(static_cast<::std::size_t>(me - m.begin()));
 		::fast_io::algorithms::next_permutation(m);
 
-		// swap / rotate / shift / unique / search
+		// swap / rotate / shift / unique / search / shuffle
 		::fast_io::algorithms::swap(a[0], a[1]);
 		::fast_io::algorithms::rotate(a, a.begin() + 1);
 		::fast_io::algorithms::shift_left(a, 1);
@@ -162,6 +185,18 @@ int main()
 		::fast_io::algorithms::search(v, a);
 		::fast_io::algorithms::mismatch(v, v);
 		::fast_io::algorithms::lexicographical_compare(v, v);
+		::fast_io::vector<int> shuffled{1, 2, 3, 4, 5, 6, 7, 8};
+		module_engine engine;
+		::fast_io::algorithms::shuffle(shuffled, engine);
+		int shuffled_sum{};
+		for (int value : shuffled)
+		{
+			shuffled_sum += value;
+		}
+		if (shuffled_sum != 36)
+		{
+			return 25;
+		}
 
 		// comparators and numeric operation objects
 		if (!(::fast_io::algorithms::compare_three_way{}.compare(1, 2) < 0))

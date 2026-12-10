@@ -49,6 +49,7 @@
 #include "rotate.h"
 #include "search.h"
 #include "shift.h"
+#include "shuffle.h"
 #include "swap_ranges.h"
 #include "transform.h"
 #include "unique.h"
