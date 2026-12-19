@@ -206,6 +206,9 @@ using ::fast_io::manipulators::strvw;
 
 namespace char_category
 {
+using ::fast_io::char_category::is_c_alnum;
+using ::fast_io::char_category::is_c_alpha;
+using ::fast_io::char_category::is_c_digit;
 using ::fast_io::char_category::is_dos_file_invalid_character;
 using ::fast_io::char_category::char_category_family;
 using ::fast_io::char_category::char_category_traits;
