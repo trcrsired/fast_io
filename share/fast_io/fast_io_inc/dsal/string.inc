@@ -23,6 +23,7 @@ using ::fast_io::containers::basic_ostring_ref_fast_io;
 #ifndef FAST_IO_FREESTANDING
 namespace tlc
 {
+using ::fast_io::tlc::basic_string;
 using ::fast_io::tlc::string;
 using ::fast_io::tlc::wstring;
 using ::fast_io::tlc::u8string;
@@ -42,11 +43,19 @@ using ::fast_io::tlc::u16ostring_ref_fast_io_tlc;
 using ::fast_io::tlc::u32ostring_ref_fast_io_tlc;
 } // namespace tlc
 
+using ::fast_io::basic_string;
 using ::fast_io::string;
 using ::fast_io::wstring;
 using ::fast_io::u8string;
 using ::fast_io::u16string;
 using ::fast_io::u32string;
+
+using ::fast_io::basic_ostring_ref_fast_io;
+using ::fast_io::ostring_ref_fast_io;
+using ::fast_io::wostring_ref_fast_io;
+using ::fast_io::u8ostring_ref_fast_io;
+using ::fast_io::u16ostring_ref_fast_io;
+using ::fast_io::u32ostring_ref_fast_io;
 
 using ::fast_io::concat_fast_io;
 using ::fast_io::wconcat_fast_io;

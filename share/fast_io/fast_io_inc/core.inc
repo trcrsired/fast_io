@@ -41,6 +41,7 @@ using ::fast_io::parse_by_scan;
 
 using ::fast_io::io_dup;
 using ::fast_io::open_mode;
+using ::fast_io::encoding_scheme;
 
 using ::fast_io::basic_io_lockable;
 using ::fast_io::basic_io_lockable_nonmovable;
@@ -150,6 +151,7 @@ using ::fast_io::manipulators::handlevw;
 using ::fast_io::manipulators::methodvw;
 using ::fast_io::manipulators::addrvw;
 using ::fast_io::manipulators::dfvw;
+using ::fast_io::manipulators::chvw;
 
 using ::fast_io::manipulators::os_c_str;
 using ::fast_io::manipulators::os_c_str_carr;

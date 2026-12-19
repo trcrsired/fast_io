@@ -16,5 +16,10 @@ using ::fast_io::freestanding::my_memcmp;
 using ::fast_io::freestanding::nonoverlapped_bytes_copy_n;
 using ::fast_io::freestanding::bytes_clear_n;
 
+using ::fast_io::freestanding::from_range_t;
+using ::fast_io::freestanding::from_range;
+using ::fast_io::freestanding::from_hasher_t;
+using ::fast_io::freestanding::from_hasher;
+
 } // namespace freestanding
 } // namespace fast_io
