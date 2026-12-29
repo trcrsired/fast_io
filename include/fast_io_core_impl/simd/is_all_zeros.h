@@ -98,7 +98,7 @@ inline
 			return !__builtin_ia32_pmovmskb128((x86_64_v16qi)vec.value);
 #endif
 
-#elif defined(__wasm_simd128__) && __has_builtin(__builtin_wasm_bitmask_i8x16)
+#elif defined(__wasm_simd128__) && !defined(__WASM_WOWLUA__) && __has_builtin(__builtin_wasm_bitmask_i8x16)
 			using wasmsimd128_i8x16 [[__gnu__::__vector_size__(16)]] = char;
 			return !__builtin_wasm_bitmask_i8x16(static_cast<wasmsimd128_i8x16>(vec.value));
 #elif (defined(__arm64__) || defined(__aarch64__) || defined(_M_ARM64)) && __has_builtin(__builtin_neon_vmaxvq_u32)

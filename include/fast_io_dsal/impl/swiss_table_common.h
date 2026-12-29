@@ -92,10 +92,7 @@ inline constexpr ::fast_io::intrinsics::simd_vector<T, ::fast_io::details::swiss
 swiss_table_group_splat(T v) noexcept
 {
 	::fast_io::intrinsics::simd_vector<T, ::fast_io::details::swiss_table_group_vec_counts> pat{};
-	for (::std::size_t i{}; i != ::fast_io::details::swiss_table_group_vec_counts; ++i)
-	{
-		pat.value[i] = v;
-	}
+	pat.value = pat.value + v;
 	return pat;
 }
 

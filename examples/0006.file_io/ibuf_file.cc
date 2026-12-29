@@ -4,6 +4,7 @@
 using namespace fast_io::io;
 
 int main(int argc, char **argv)
+try
 {
 	if (argc != 2)
 	{
@@ -16,4 +17,9 @@ int main(int argc, char **argv)
 	}
 	fast_io::ibuf_file ibf(fast_io::mnp::os_c_str(argv[1]));
 	::fast_io::operations::transmit_all_bytes(fast_io::c_stdout(), {}, ibf, {}, {}); // Transmit all bytes to FILE* stdout
+}
+catch throws(::std::error e)
+{
+	perrln(e);
+	return 1;
 }

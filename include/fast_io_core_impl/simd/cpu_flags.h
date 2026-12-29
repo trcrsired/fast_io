@@ -70,7 +70,7 @@ inline constexpr bool avx512vbmi_supported{
 };
 
 inline constexpr bool wasmsimd128_supported{
-#if defined(__wasm_simd128__)
+#if defined(__wasm_simd128__) && !defined(__WASM_WOWLUA__)
 	true
 #endif
 };

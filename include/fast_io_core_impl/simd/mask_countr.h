@@ -117,7 +117,7 @@ inline
 		{
 			d = static_cast<unsigned>(::std::countr_one(value));
 		}
-#elif defined(__wasm_simd128__) && __has_builtin(__builtin_wasm_bitmask_i8x16)
+#elif defined(__wasm_simd128__) && !defined(__WASM_WOWLUA__) && __has_builtin(__builtin_wasm_bitmask_i8x16)
 		using wasmsimd128_i8x16 [[__gnu__::__vector_size__(16)]] = char;
 		::std::uint_least16_t const value{static_cast<::std::uint_least16_t>(
 			__builtin_wasm_bitmask_i8x16(static_cast<wasmsimd128_i8x16>(vec.value)))};
