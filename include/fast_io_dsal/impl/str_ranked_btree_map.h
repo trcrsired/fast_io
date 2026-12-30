@@ -1526,17 +1526,6 @@ public:
 		auto &e{*static_cast<node_type const *>(this->imp.rightmost)};
 		return {this->imp.rightmost, ::std::size_t{e.size - 1u}};
 	}
-	constexpr mapped_type &operator[](string_view_type key) FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_default_constructible_v<mapped_type>)
-	{
-		auto it{this->lower_bound(key)};
-		if (it == this->cend() || key < it->key())
-		{
-			::fast_io::containers::details::str_ranked_btree_map_insert_key_with_root<allocator_type, keys_number, node_type>(
-				this->imp, key.ptr, key.n, mapped_type{});
-			return this->find(key)->mapped();
-		}
-		return it->mapped();
-	}
 	constexpr ~basic_str_ranked_btree_map() noexcept
 	{
 		clear_node(this->imp.root);

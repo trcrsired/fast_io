@@ -147,10 +147,10 @@ int main()
 		::fast_io::fast_terminate();
 	}
 
-	// 9. operator[]
-	mp1["fig"] = 6;
-	mp1["k00000042"] = 7;
-	if (mp1["k00000042"] != 7 || mp1["fig"] != 6)
+	// 9. explicit insert-or-assign (no operator[])
+	mp1.insert_key_or_assign("fig", 6);
+	mp1.insert_key_or_assign("k00000042", 7);
+	if (mp1.find("k00000042")->mapped() != 7 || mp1.find("fig")->mapped() != 6)
 	{
 		::fast_io::fast_terminate();
 	}

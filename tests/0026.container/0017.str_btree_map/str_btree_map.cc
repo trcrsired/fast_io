@@ -130,12 +130,12 @@ int main()
 		::fast_io::fast_terminate();
 	}
 
-	// 10. operator[]
-	::fast_io::io::print("\n--- operator[] ---\n");
-	mp1["fig"] = 6;
-	mp1["apple"] = 7;
-	::fast_io::io::println("fig -> ", mp1["fig"], " apple -> ", mp1["apple"]);
-	if (mp1["apple"] != 7)
+	// 10. explicit insert-or-assign (no operator[])
+	::fast_io::io::print("\n--- emplace_key_or_assign ---\n");
+	mp1.emplace_key_or_assign("fig", 6);
+	mp1.emplace_key_or_assign("apple", 7);
+	::fast_io::io::println("fig -> ", mp1.find("fig")->mapped(), " apple -> ", mp1.find("apple")->mapped());
+	if (mp1.find("apple")->mapped() != 7)
 	{
 		::fast_io::fast_terminate();
 	}

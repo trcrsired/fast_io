@@ -23,16 +23,186 @@ struct btree_map_entry
 	}
 };
 
-template <typename entry_type, ::std::size_t keys_number>
-struct btree_map_node
+template <::std::size_t keys_number>
+struct btree_map_node_base
 {
-	using entry_type_t = entry_type;
-
 	::std::size_t size{};
 	bool leaf{true};
-	btree_map_node *parent{};
+	btree_map_node_base *parent{};
 	::std::size_t parent_pos{};
-	btree_map_node *children[keys_number + 1u]{};
+	btree_map_node_base *children[keys_number + 1u]{};
+
+	constexpr btree_map_node_base *leftmost_node() noexcept
+	{
+		btree_map_node_base *node{this};
+		while (!node->leaf)
+		{
+			node = node->children[0];
+		}
+		return node;
+	}
+	constexpr btree_map_node_base const *leftmost_node() const noexcept
+	{
+		btree_map_node_base const *node{this};
+		while (!node->leaf)
+		{
+			node = node->children[0];
+		}
+		return node;
+	}
+
+	constexpr btree_map_node_base *next(::std::size_t &pos) noexcept
+	{
+		btree_map_node_base *node{this};
+		if (!node->leaf)
+		{
+			node = node->children[pos + 1u];
+			while (!node->leaf)
+			{
+				node = node->children[0];
+			}
+			pos = 0;
+			return node;
+		}
+		if (pos + 1u < node->size)
+		{
+			++pos;
+			return node;
+		}
+		while (node->parent != nullptr)
+		{
+			btree_map_node_base *parent{node->parent};
+			::std::size_t const child_pos{node->parent_pos};
+			node = parent;
+			if (child_pos < parent->size)
+			{
+				pos = child_pos;
+				return parent;
+			}
+		}
+		pos = 0;
+		return nullptr;
+	}
+	constexpr btree_map_node_base const *next(::std::size_t &pos) const noexcept
+	{
+		btree_map_node_base const *node{this};
+		if (!node->leaf)
+		{
+			node = node->children[pos + 1u];
+			while (!node->leaf)
+			{
+				node = node->children[0];
+			}
+			pos = 0;
+			return node;
+		}
+		if (pos + 1u < node->size)
+		{
+			++pos;
+			return node;
+		}
+		while (node->parent != nullptr)
+		{
+			btree_map_node_base const *parent{node->parent};
+			::std::size_t const child_pos{node->parent_pos};
+			node = parent;
+			if (child_pos < parent->size)
+			{
+				pos = child_pos;
+				return parent;
+			}
+		}
+		pos = 0;
+		return nullptr;
+	}
+
+	constexpr btree_map_node_base *prev(::std::size_t &pos) noexcept
+	{
+		btree_map_node_base *node{this};
+		if (!node->leaf)
+		{
+			node = node->children[pos];
+			while (!node->leaf)
+			{
+				node = node->children[node->size];
+			}
+			pos = node->size - 1u;
+			return node;
+		}
+		if (pos != 0)
+		{
+			--pos;
+			return node;
+		}
+		while (node->parent != nullptr)
+		{
+			btree_map_node_base *parent{node->parent};
+			::std::size_t const child_pos{node->parent_pos};
+			node = parent;
+			if (child_pos != 0)
+			{
+				pos = child_pos - 1u;
+				return parent;
+			}
+		}
+		return node;
+	}
+	constexpr btree_map_node_base const *prev(::std::size_t &pos) const noexcept
+	{
+		btree_map_node_base const *node{this};
+		if (!node->leaf)
+		{
+			node = node->children[pos];
+			while (!node->leaf)
+			{
+				node = node->children[node->size];
+			}
+			pos = node->size - 1u;
+			return node;
+		}
+		if (pos != 0)
+		{
+			--pos;
+			return node;
+		}
+		while (node->parent != nullptr)
+		{
+			btree_map_node_base const *parent{node->parent};
+			::std::size_t const child_pos{node->parent_pos};
+			node = parent;
+			if (child_pos != 0)
+			{
+				pos = child_pos - 1u;
+				return parent;
+			}
+		}
+		return node;
+	}
+
+	constexpr void set_child_links() noexcept
+	{
+		if (leaf)
+		{
+			return;
+		}
+		for (::std::size_t i{}; i <= size; ++i)
+		{
+			btree_map_node_base *child{children[i]};
+			if (child != nullptr)
+			{
+				child->parent = this;
+				child->parent_pos = i;
+			}
+		}
+	}
+};
+
+template <typename entry_type, ::std::size_t keys_number>
+struct btree_map_node : btree_map_node_base<keys_number>
+{
+	using entry_type_t = entry_type;
+	using node_base_type = btree_map_node_base<keys_number>;
+
 	alignas(entry_type) unsigned char storage[sizeof(entry_type) * keys_number];
 
 	inline constexpr entry_type *entries() noexcept
@@ -66,6 +236,7 @@ public:
 	using key_type = KeyType;
 	using mapped_type = MappedType;
 	using entry_type = ::fast_io::containers::details::btree_map_entry<KeyType, MappedType>;
+	using node_base_type = ::fast_io::containers::details::btree_map_node_base<keys_number>;
 	using node_type = ::fast_io::containers::details::btree_map_node<entry_type, keys_number>;
 	using untyped_allocator_type = Allocator;
 	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, node_type>;
@@ -133,7 +304,7 @@ private:
 		{
 			for (size_type i{}; i <= node->size; ++i)
 			{
-				destroy_subtree(node->children[i]);
+				destroy_subtree(static_cast<node_type *>(node->children[i]));
 			}
 		}
 		for (size_type i{}; i != node->size; ++i)
@@ -181,18 +352,9 @@ private:
 
 	static inline constexpr void set_child_links(node_type *node) noexcept
 	{
-		if (node == nullptr || node->leaf)
+		if (node != nullptr)
 		{
-			return;
-		}
-		for (size_type i{}; i <= node->size; ++i)
-		{
-			node_type *child{node->children[i]};
-			if (child != nullptr)
-			{
-				child->parent = node;
-				child->parent_pos = i;
-			}
+			node->set_child_links();
 		}
 	}
 
@@ -240,34 +402,7 @@ public:
 			{
 				return *this;
 			}
-			if (!node_->leaf)
-			{
-				node_ = node_->children[pos_ + 1u];
-				while (!node_->leaf)
-				{
-					node_ = node_->children[0];
-				}
-				pos_ = 0;
-				return *this;
-			}
-			if (pos_ + 1u < node_->size)
-			{
-				++pos_;
-				return *this;
-			}
-			while (node_->parent != nullptr)
-			{
-				auto const parent{node_->parent};
-				size_type const child_pos{node_->parent_pos};
-				node_ = parent;
-				if (child_pos < parent->size)
-				{
-					pos_ = child_pos;
-					return *this;
-				}
-			}
-			node_ = nullptr;
-			pos_ = 0;
+			node_ = static_cast<node_pointer>(node_->next(pos_));
 			return *this;
 		}
 
@@ -284,32 +419,7 @@ public:
 			{
 				return *this;
 			}
-			if (!node_->leaf)
-			{
-				node_ = node_->children[pos_];
-				while (!node_->leaf)
-				{
-					node_ = node_->children[node_->size];
-				}
-				pos_ = node_->size - 1u;
-				return *this;
-			}
-			if (pos_ != 0)
-			{
-				--pos_;
-				return *this;
-			}
-			while (node_->parent != nullptr)
-			{
-				auto const parent{node_->parent};
-				size_type const child_pos{node_->parent_pos};
-				node_ = parent;
-				if (child_pos != 0)
-				{
-					pos_ = child_pos - 1u;
-					return *this;
-				}
-			}
+			node_ = static_cast<node_pointer>(node_->prev(pos_));
 			return *this;
 		}
 
@@ -388,7 +498,7 @@ private:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_move_constructible_v<entry_type>)
 	{
-		node_type *full{parent->children[child_index]};
+		node_type *full{static_cast<node_type *>(parent->children[child_index])};
 		node_type *right{allocate_node(full->leaf)};
 		size_type const mid{half_keys};
 		size_type const right_size{keys_number - mid - 1u};
@@ -481,7 +591,7 @@ private:
 				++size_;
 				return iterator{node, pos};
 			}
-			node_type *child{node->children[pos]};
+			node_type *child{static_cast<node_type *>(node->children[pos])};
 			if (child->size == keys_number)
 			{
 				split_child(node, pos);
@@ -491,7 +601,7 @@ private:
 				{
 					return iterator{nullptr, 0};
 				}
-				child = node->children[pos];
+				child = static_cast<node_type *>(node->children[pos]);
 			}
 			node = child;
 		}
@@ -501,9 +611,9 @@ private:
 	{
 		// This helper is only called with noexcept move operations in practice;
 		// declared noexcept to keep erase simple. Constraint requires move assignment.
-		node_type *parent{node->parent};
+		node_type *parent{static_cast<node_type *>(node->parent)};
 		size_type const idx{node->parent_pos};
-		node_type *left{parent->children[idx - 1u]};
+		node_type *left{static_cast<node_type *>(parent->children[idx - 1u])};
 		size_type const old_node_size{node->size};
 
 		// Move parent separator to front of node.
@@ -530,9 +640,9 @@ private:
 
 	static inline constexpr void borrow_from_right(node_type *node) noexcept
 	{
-		node_type *parent{node->parent};
+		node_type *parent{static_cast<node_type *>(node->parent)};
 		size_type const idx{node->parent_pos};
-		node_type *right{parent->children[idx + 1u]};
+		node_type *right{static_cast<node_type *>(parent->children[idx + 1u])};
 		size_type const old_node_size{node->size};
 
 		construct_entry(node, old_node_size, ::std::move(entry(parent, idx)));
@@ -556,8 +666,8 @@ private:
 
 	static inline constexpr void merge_children(node_type *parent, size_type left_index) noexcept
 	{
-		node_type *left{parent->children[left_index]};
-		node_type *right{parent->children[left_index + 1u]};
+		node_type *left{static_cast<node_type *>(parent->children[left_index])};
+		node_type *right{static_cast<node_type *>(parent->children[left_index + 1u])};
 
 		construct_entry(left, left->size, ::std::move(entry(parent, left_index)));
 		destroy_entry(parent, left_index);
@@ -594,7 +704,7 @@ private:
 	{
 		while (node != root_ && node->size < min_keys)
 		{
-			node_type *parent{node->parent};
+			node_type *parent{static_cast<node_type *>(node->parent)};
 			size_type const idx{node->parent_pos};
 			if (idx != 0 && parent->children[idx - 1u]->size > min_keys)
 			{
@@ -625,7 +735,7 @@ private:
 			}
 			else
 			{
-				node_type *new_root{root_->children[0]};
+				node_type *new_root{static_cast<node_type *>(root_->children[0])};
 				deallocate_node(root_);
 				root_ = new_root;
 				root_->parent = nullptr;
@@ -641,10 +751,10 @@ private:
 			erase_entry_at(node, pos);
 			return node;
 		}
-		node_type *pred{node->children[pos]};
+		node_type *pred{static_cast<node_type *>(node->children[pos])};
 		while (!pred->leaf)
 		{
-			pred = pred->children[pred->size];
+			pred = static_cast<node_type *>(pred->children[pred->size]);
 		}
 		size_type const pred_pos{pred->size - 1u};
 		entry(node, pos) = ::std::move(entry(pred, pred_pos));
@@ -655,27 +765,11 @@ private:
 
 	static inline constexpr node_type *leftmost_node(node_type *node) noexcept
 	{
-		if (node == nullptr)
-		{
-			return nullptr;
-		}
-		while (!node->leaf)
-		{
-			node = node->children[0];
-		}
-		return node;
+		return node == nullptr ? nullptr : static_cast<node_type *>(node->leftmost_node());
 	}
 	static inline constexpr node_type const *leftmost_node(node_type const *node) noexcept
 	{
-		if (node == nullptr)
-		{
-			return nullptr;
-		}
-		while (!node->leaf)
-		{
-			node = node->children[0];
-		}
-		return node;
+		return node == nullptr ? nullptr : static_cast<node_type const *>(node->leftmost_node());
 	}
 
 public:
@@ -794,7 +888,7 @@ public:
 			{
 				break;
 			}
-			node = node->children[pos];
+			node = static_cast<node_type *>(node->children[pos]);
 		}
 		return iterator{};
 	}
@@ -813,7 +907,7 @@ public:
 			{
 				break;
 			}
-			node = node->children[pos];
+			node = static_cast<node_type const *>(node->children[pos]);
 		}
 		return const_iterator{};
 	}
@@ -844,7 +938,7 @@ public:
 			{
 				break;
 			}
-			node = node->children[pos];
+			node = static_cast<node_type *>(node->children[pos]);
 		}
 		return result_node == nullptr ? iterator{} : iterator{result_node, result_pos};
 	}
@@ -870,7 +964,7 @@ public:
 			{
 				break;
 			}
-			node = node->children[pos];
+			node = static_cast<node_type const *>(node->children[pos]);
 		}
 		return result_node == nullptr ? const_iterator{} : const_iterator{result_node, result_pos};
 	}
