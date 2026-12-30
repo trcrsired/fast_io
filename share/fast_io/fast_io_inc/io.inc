@@ -1,4 +1,4 @@
-export namespace fast_io
+﻿export namespace fast_io
 {
 
 inline namespace io
@@ -9,6 +9,10 @@ using ::fast_io::io::perr;
 using ::fast_io::io::perrln;
 using ::fast_io::io::scan;
 using ::fast_io::io::scan_some;
+using ::fast_io::io::async_print;
+using ::fast_io::io::async_println;
+using ::fast_io::io::async_scan;
+using ::fast_io::io::async_scan_some;
 
 #ifndef FAST_IO_DISABLE_DEBUG_PRINT
 using ::fast_io::io::debug_print;

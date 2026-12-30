@@ -278,6 +278,16 @@ inline ::std::ptrdiff_t posix_sendto(basic_win32_family_socket_io_observer<famil
 	return win32::details::posix_sendto_win32_socket_impl(h.hsocket, msg, len, flags, to, tolen);
 }
 
+template <win32_family family, ::std::integral ch_type>
+inline void socket_shutdown(basic_win32_family_socket_io_observer<family, ch_type> h, shutdown_mode mode)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	if (::fast_io::win32::shutdown(h.hsocket, static_cast<int>(mode)) != 0)
+	{
+		throw_win32_error(static_cast<::std::uint_least32_t>(::fast_io::win32::WSAGetLastError()));
+	}
+}
+
 namespace win32::details
 {
 
@@ -860,6 +870,25 @@ inline ::fast_io::ip win32_sockaddr_to_ip_impl(posix_sockaddr const *sa) noexcep
 	return ret;
 }
 
+inline void win32_tcp_listen_v4_common_impl(::std::size_t hsocket, ipv4 v4)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet{to_win32_sock_family(sock_family::inet)};
+	posix_sockaddr_in in{.sin_family = inet, .sin_port = big_endian(v4.port), .sin_addr = v4.address};
+	::fast_io::win32::details::posix_bind_win32_socket_impl(hsocket, __builtin_addressof(in), sizeof(in));
+	::fast_io::win32::details::posix_listen_win32_socket_impl(hsocket, 128);
+}
+
+template <win32_family family>
+inline ::std::size_t win32_tcp_listen_v4_impl(ipv4 v4, open_mode m)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	basic_win32_family_socket_file<family, char> soc(sock_family::inet, sock_type::stream, m,
+													 sock_protocol::tcp);
+	win32_tcp_listen_v4_common_impl(soc.hsocket, v4);
+	return soc.release();
+}
+
 inline void win32_tcp_listen_v6_common_impl(::std::size_t hsocket, ipv6 v6)
 	FAST_IO_HERBCEPTIONS_THROWS
 {
@@ -1217,6 +1246,18 @@ inline win32_socket_factory tcp_listen(::std::uint_least16_t port, open_mode m =
 	FAST_IO_HERBCEPTIONS_THROWS
 {
 	return win32_socket_factory{details::win32_tcp_listen_impl<win32_family::native>(port, m)};
+}
+
+inline win32_socket_factory tcp_listen(ipv4 v4, open_mode m = open_mode{})
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	return win32_socket_factory{details::win32_tcp_listen_v4_impl<win32_family::native>(v4, m)};
+}
+
+inline win32_socket_factory tcp_listen(ipv6 v6, open_mode m = open_mode{})
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	return win32_socket_factory{details::win32_tcp_listen_v6_impl<win32_family::native>(v6, m)};
 }
 
 #endif

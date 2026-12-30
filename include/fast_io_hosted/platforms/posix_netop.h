@@ -18,6 +18,13 @@ inline void posix_bind(basic_posix_family_io_observer<fam, ch_type> h, void cons
 }
 
 template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline void socket_shutdown(basic_posix_family_io_observer<fam, ch_type> h, shutdown_mode mode)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	details::posix_shutdown_posix_socket_impl(h.fd, static_cast<int>(mode));
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
 inline void posix_listen(basic_posix_family_io_observer<fam, ch_type> h, int backlog)
 	FAST_IO_HERBCEPTIONS_THROWS
 {

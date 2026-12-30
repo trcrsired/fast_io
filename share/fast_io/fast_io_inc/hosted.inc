@@ -1,4 +1,4 @@
-export namespace fast_io
+﻿export namespace fast_io
 {
 
 using ::fast_io::fast_terminate;
@@ -174,6 +174,25 @@ using ::fast_io::to_ip_address;
 #endif
 
 using ::fast_io::io_kernel;
+
+using ::fast_io::u8native_white_hole;
+
+#ifndef __wasm__
+using ::fast_io::net_service;
+using ::fast_io::tcp_listen;
+using ::fast_io::tcp_connect;
+using ::fast_io::io_async;
+using ::fast_io::io_async_t;
+using ::fast_io::io_async_scheduler;
+using ::fast_io::io_async_observer;
+using ::fast_io::io_async_wait;
+using ::fast_io::io_async_wait_timeout;
+using ::fast_io::io_async_peek;
+using ::fast_io::posix_recvfrom;
+using ::fast_io::posix_sendto;
+using ::fast_io::socket_shutdown;
+using ::fast_io::shutdown_mode;
+#endif
 
 #if defined(__linux__)
 using ::fast_io::fast_exit;

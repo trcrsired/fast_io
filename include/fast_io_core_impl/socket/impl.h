@@ -12,6 +12,13 @@
 
 namespace fast_io
 {
+enum class shutdown_mode : int
+{
+	read = 0,
+	write = 1,
+	both = 2,
+};
+
 struct
 #if __has_cpp_attribute(maybe_unused)
 	[[maybe_unused]]

@@ -66,12 +66,9 @@ Usage, one section per entry point, lives in tests/0047.json.
 
 #include <herbceptions/error>
 
-#include <fast_io.h>
-#include <fast_io_dsal/array.h>
-#include <fast_io_dsal/string_view.h>
-#include <fast_io_dsal/vector.h>
-
 export module fast_io.json;
+
+export import fast_io;
 
 export namespace fast_io
 {

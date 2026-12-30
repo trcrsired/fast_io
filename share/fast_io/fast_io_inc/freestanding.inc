@@ -1,4 +1,4 @@
-export namespace fast_io
+﻿export namespace fast_io
 {
 namespace freestanding
 {
@@ -20,6 +20,11 @@ using ::fast_io::freestanding::from_range_t;
 using ::fast_io::freestanding::from_range;
 using ::fast_io::freestanding::from_hasher_t;
 using ::fast_io::freestanding::from_hasher;
+using ::fast_io::freestanding::parse_errc;
 
 } // namespace freestanding
+
+using ::fast_io::for_overwrite_t;
+using ::fast_io::for_overwrite;
+
 } // namespace fast_io

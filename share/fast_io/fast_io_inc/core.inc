@@ -1,4 +1,4 @@
-export namespace fast_io
+﻿export namespace fast_io
 {
 using ::fast_io::basic_io_scatter_t;
 using ::fast_io::char_literal_v;
@@ -42,6 +42,7 @@ using ::fast_io::parse_by_scan;
 using ::fast_io::io_dup;
 using ::fast_io::open_mode;
 using ::fast_io::encoding_scheme;
+using ::fast_io::allocator_adapter_flags;
 
 using ::fast_io::basic_io_lockable;
 using ::fast_io::basic_io_lockable_nonmovable;
@@ -206,6 +207,7 @@ using ::fast_io::manipulators::strvw;
 
 namespace char_category
 {
+using ::fast_io::char_category::is_c_xdigit;
 using ::fast_io::char_category::is_c_alnum;
 using ::fast_io::char_category::is_c_alpha;
 using ::fast_io::char_category::is_c_digit;
@@ -284,7 +286,31 @@ using ::fast_io::operations::defines::print_freestanding_okay;
 
 using ::fast_io::operations::print_freestanding;
 
+using ::fast_io::operations::async_accept;
+using ::fast_io::operations::async_connect;
+using ::fast_io::operations::async_pread_all_bytes;
+using ::fast_io::operations::async_pread_some_bytes;
+using ::fast_io::operations::async_pwrite_all_bytes;
+using ::fast_io::operations::async_transmit_all_bytes;
+using ::fast_io::operations::async_transmit_some_bytes;
+using ::fast_io::operations::async_output_stream_flush;
+
 } // namespace operations
+
+using ::fast_io::io_async_task;
+
+namespace herbceptions
+{
+using ::fast_io::herbceptions::throws_parse_errc;
+} // namespace herbceptions
+
+namespace containers
+{
+namespace details
+{
+using ::fast_io::containers::details::allocator_throws_on_violations;
+} // namespace details
+} // namespace containers
 
 // filesystem
 using ::fast_io::access_how;

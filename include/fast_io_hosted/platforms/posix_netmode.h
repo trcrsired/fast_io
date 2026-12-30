@@ -812,6 +812,19 @@ inline void posix_bind_posix_socket_impl(int fd, void const *addr, posix_socklen
 #endif
 }
 
+inline void posix_shutdown_posix_socket_impl(int fd, int how)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+#if defined(__linux__) && defined(__NR_shutdown)
+	system_call_throw_error(system_call<__NR_shutdown, int>(fd, how));
+#else
+	if (::fast_io::noexcept_call(::shutdown, fd, how) == -1)
+	{
+		throw_posix_error();
+	}
+#endif
+}
+
 inline void posix_listen_posix_socket_impl(int fd, int backlog)
 	FAST_IO_HERBCEPTIONS_THROWS
 {

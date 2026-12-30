@@ -1,4 +1,4 @@
-export namespace fast_io
+﻿export namespace fast_io
 {
     using ::fast_io::crc32_context;
     using ::fast_io::crc32c_context;
@@ -7,6 +7,14 @@ export namespace fast_io
     using ::fast_io::aes192;
     using ::fast_io::aes256;
     using ::fast_io::ed25519;
+    using ::fast_io::sha256_context;
+    using ::fast_io::sha512_context;
+    using ::fast_io::hmac_context;
+    using ::fast_io::hmac_once_to_ptr;
+    using ::fast_io::chacha20_poly1305_seal_to_ptr;
+    using ::fast_io::chacha20_poly1305_open_to_ptr;
+    using ::fast_io::aes_gcm_seal_to_ptr;
+    using ::fast_io::aes_gcm_open_to_ptr;
     namespace diffie_hellman
     {
         using ::fast_io::diffie_hellman::x25519;
