@@ -192,6 +192,35 @@ using ::fast_io::posix_recvfrom;
 using ::fast_io::posix_sendto;
 using ::fast_io::socket_shutdown;
 using ::fast_io::shutdown_mode;
+using ::fast_io::posix_setsockopt;
+using ::fast_io::posix_getsockopt;
+using ::fast_io::posix_getsockname;
+using ::fast_io::getpeername;
+using ::fast_io::posix_finish_connect;
+using ::fast_io::posix_set_socket_option_int;
+using ::fast_io::posix_get_socket_option_int;
+using ::fast_io::posix_sockopt_level_socket;
+using ::fast_io::posix_sockopt_level_ip;
+using ::fast_io::posix_sockopt_level_ipv6;
+using ::fast_io::posix_sockopt_reuseaddr;
+using ::fast_io::posix_sockopt_reuseport;
+using ::fast_io::posix_sockopt_mark;
+using ::fast_io::posix_sockopt_transparent;
+using ::fast_io::posix_sockopt_ipv6_transparent;
+using ::fast_io::posix_sockopt_recv_orig_dst;
+using ::fast_io::posix_sockopt_ipv6_recv_orig_dst;
+using ::fast_io::posix_sockopt_original_dst;
+using ::fast_io::posix_sockopt_ipv6_v6only;
+using ::fast_io::posix_udp_packet;
+using ::fast_io::posix_recvmsg_udp;
+using ::fast_io::posix_pollfd;
+using ::fast_io::posix_poll_in;
+using ::fast_io::posix_poll_out;
+using ::fast_io::posix_poll_err;
+using ::fast_io::posix_poll_hup;
+using ::fast_io::posix_poll;
+using ::fast_io::posix_sockaddr_storage_to_ip;
+using ::fast_io::native_thread;
 #endif
 
 #if defined(__linux__)

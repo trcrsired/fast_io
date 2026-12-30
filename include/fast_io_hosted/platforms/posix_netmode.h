@@ -1,5 +1,9 @@
 ﻿#pragma once
 
+#if __has_include(<poll.h>)
+#include <poll.h>
+#endif
+
 namespace fast_io
 {
 
@@ -849,6 +853,45 @@ inline void posix_setsockopt_posix_socket_impl(int fd, int level, int optname, v
 	{
 		throw_posix_error();
 	}
+#endif
+}
+
+inline void posix_getsockopt_posix_socket_impl(int fd, int level, int optname, void *optval,
+											  posix_socklen_t *optlen)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+#if defined(__linux__) && defined(__NR_getsockopt)
+	int ret{system_call<__NR_getsockopt, int>(fd, level, optname, optval, optlen)};
+	system_call_throw_error(ret);
+#else
+	if (::fast_io::noexcept_call(::getsockopt, fd, level, optname,
+								 reinterpret_cast<char *>(optval), optlen) == -1)
+	{
+		throw_posix_error();
+	}
+#endif
+}
+
+inline ::std::ptrdiff_t posix_recvmsg_posix_socket_impl(int fd, void *msg, int flags)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+#if defined(__linux__) && defined(__NR_recvmsg)
+	::std::ptrdiff_t ret{system_call<__NR_recvmsg, ::std::ptrdiff_t>(fd, msg, flags)};
+	system_call_throw_error(ret);
+	return ret;
+#else
+	using msghdr_alias_ptr
+#if __has_cpp_attribute(__gnu__::__may_alias__)
+		[[__gnu__::__may_alias__]]
+#endif
+		= struct msghdr *;
+	::std::ptrdiff_t ret{::fast_io::noexcept_call(::recvmsg, fd,
+												 reinterpret_cast<msghdr_alias_ptr>(msg), flags)};
+	if (ret == -1)
+	{
+		throw_posix_error();
+	}
+	return ret;
 #endif
 }
 

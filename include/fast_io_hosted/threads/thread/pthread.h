@@ -51,6 +51,20 @@ public:
 };
 
 template <typename Tuple, ::std::size_t... Is>
+inline constexpr void pthread_invoke_from_tuple(Tuple &t, ::std::index_sequence<Is...>) noexcept
+{
+	try
+	{
+		auto &fn{::fast_io::containers::get<0>(t)};
+		fn(::fast_io::containers::get<Is + 1>(t)...);
+	}
+	catch throws(::std::error)
+	{
+		::fast_io::fast_terminate();
+	}
+}
+
+template <typename Tuple, ::std::size_t... Is>
 inline constexpr void *thread_start_routine(void *args) noexcept
 {
 	/*
@@ -63,7 +77,15 @@ inline constexpr void *thread_start_routine(void *args) noexcept
 	try
 #endif
 	{
-		::std::invoke(::fast_io::containers::get<Is>(*reinterpret_cast<Tuple *>(args))...);
+		try
+		{
+			pthread_invoke_from_tuple(*reinterpret_cast<Tuple *>(args),
+									  ::std::make_index_sequence<sizeof...(Is) - 1>{});
+		}
+		catch throws(::std::error)
+		{
+			::fast_io::fast_terminate();
+		}
 	}
 #ifdef FAST_IO_CPP_EXCEPTIONS
 	catch (...)
@@ -98,7 +120,7 @@ public:
 	inline constexpr pthread_thread() noexcept = default;
 
 	template <typename Func, typename... Args>
-		requires(::std::invocable<Func, Args...>)
+		requires requires(Func &&f, Args &&...a) { f(::std::forward<Args>(a)...); }
 	inline constexpr pthread_thread(Func &&func, Args &&...args)
 		FAST_IO_HERBCEPTIONS_THROWS
 	{

@@ -1,4 +1,9 @@
 ﻿#pragma once
+#if !defined(_WIN32) || defined(__CYGWIN__) || defined(__WINE__)
+#if __has_include(<pthread.h>)
+#include "pthread.h"
+#endif
+#endif
 #if 0
 #if (defined(_WIN32) && !defined(__WINE__)) && !defined(__CYGWIN__)
 #include "win32.h"

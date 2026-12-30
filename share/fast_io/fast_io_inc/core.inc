@@ -395,6 +395,7 @@ using ::fast_io::fposoffadd_scatters;
 using ::fast_io::seekdir;
 
 using ::fast_io::posix_timespec64;
+using ::fast_io::posix_statx_timestamp_opt;
 using ::fast_io::iso8601_timestamp;
 
 using ::fast_io::local;

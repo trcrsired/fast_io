@@ -47,6 +47,331 @@ inline ::std::ptrdiff_t posix_sendto(basic_posix_family_io_observer<fam, ch_type
 
 namespace details
 {
+inline ::fast_io::ip posix_sockaddr_to_ip_impl(posix_sockaddr const *sa) noexcept;
+}
+
+inline constexpr int posix_sockopt_level_socket{
+#ifdef SOL_SOCKET
+	SOL_SOCKET
+#else
+	1
+#endif
+};
+inline constexpr int posix_sockopt_level_ip{
+#ifdef IPPROTO_IP
+	IPPROTO_IP
+#else
+	0
+#endif
+};
+inline constexpr int posix_sockopt_level_ipv6{
+#ifdef IPPROTO_IPV6
+	IPPROTO_IPV6
+#else
+	41
+#endif
+};
+inline constexpr int posix_sockopt_reuseaddr{
+#ifdef SO_REUSEADDR
+	SO_REUSEADDR
+#else
+	2
+#endif
+};
+inline constexpr int posix_sockopt_reuseport{
+#ifdef SO_REUSEPORT
+	SO_REUSEPORT
+#else
+	15
+#endif
+};
+inline constexpr int posix_sockopt_mark{
+#ifdef SO_MARK
+	SO_MARK
+#else
+	36
+#endif
+};
+inline constexpr int posix_sockopt_transparent{
+#ifdef IP_TRANSPARENT
+	IP_TRANSPARENT
+#else
+	19
+#endif
+};
+inline constexpr int posix_sockopt_ipv6_transparent{
+#ifdef IPV6_TRANSPARENT
+	IPV6_TRANSPARENT
+#else
+	75
+#endif
+};
+inline constexpr int posix_sockopt_recv_orig_dst{
+#ifdef IP_RECVORIGDSTADDR
+	IP_RECVORIGDSTADDR
+#else
+	20
+#endif
+};
+inline constexpr int posix_sockopt_ipv6_recv_orig_dst{
+#ifdef IPV6_RECVORIGDSTADDR
+	IPV6_RECVORIGDSTADDR
+#else
+	20
+#endif
+};
+inline constexpr int posix_sockopt_ipv6_v6only{
+#ifdef IPV6_V6ONLY
+	IPV6_V6ONLY
+#else
+	26
+#endif
+};
+inline constexpr int posix_sockopt_original_dst{80};
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline void posix_setsockopt(basic_posix_family_io_observer<fam, ch_type> h, int level, int optname,
+							 void const *optval, posix_socklen_t optlen) FAST_IO_HERBCEPTIONS_THROWS
+{
+	details::posix_setsockopt_posix_socket_impl(h.fd, level, optname, optval, optlen);
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline void posix_getsockopt(basic_posix_family_io_observer<fam, ch_type> h, int level, int optname,
+							 void *optval, posix_socklen_t *optlen) FAST_IO_HERBCEPTIONS_THROWS
+{
+	details::posix_getsockopt_posix_socket_impl(h.fd, level, optname, optval, optlen);
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline void posix_set_socket_option_int(basic_posix_family_io_observer<fam, ch_type> h, int level,
+										int optname, int value) FAST_IO_HERBCEPTIONS_THROWS
+{
+	details::posix_setsockopt_posix_socket_impl(h.fd, level, optname, __builtin_addressof(value),
+													 static_cast<posix_socklen_t>(sizeof(value)));
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline int posix_get_socket_option_int(basic_posix_family_io_observer<fam, ch_type> h, int level,
+										int optname) FAST_IO_HERBCEPTIONS_THROWS
+{
+	int value{};
+	posix_socklen_t length{static_cast<posix_socklen_t>(sizeof(value))};
+	details::posix_getsockopt_posix_socket_impl(h.fd, level, optname, __builtin_addressof(value),
+													 __builtin_addressof(length));
+	return value;
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline posix_socklen_t posix_getsockname(basic_posix_family_io_observer<fam, ch_type> h, void *addr,
+										 posix_socklen_t *addrlen) FAST_IO_HERBCEPTIONS_THROWS
+{
+	details::posix_getsockname_posix_socket_impl(h.fd, addr, addrlen);
+	return *addrlen;
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline ::fast_io::ip posix_getsockname(basic_posix_family_io_observer<fam, ch_type> h)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	posix_sockaddr_storage sa{};
+	posix_socklen_t addrlen{static_cast<posix_socklen_t>(sizeof(sa))};
+	details::posix_getsockname_posix_socket_impl(h.fd, __builtin_addressof(sa),
+												  __builtin_addressof(addrlen));
+	return details::posix_sockaddr_to_ip_impl(
+		reinterpret_cast<posix_sockaddr const *>(__builtin_addressof(sa)));
+}
+
+inline void posix_connect(basic_posix_family_io_observer<::fast_io::posix_family::native_sock, char> h,
+						  ipv4 v4) FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet{to_posix_sock_family(sock_family::inet)};
+	posix_sockaddr_in in{.sin_family = inet,
+						 .sin_port = big_endian(static_cast<::std::uint_least16_t>(v4.port)),
+						 .sin_addr = v4.address};
+	details::posix_connect_posix_socket_impl(h.fd, __builtin_addressof(in), sizeof(in));
+}
+
+inline void posix_connect(basic_posix_family_io_observer<::fast_io::posix_family::native_sock, char> h,
+						  ipv6 v6) FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet6{to_posix_sock_family(sock_family::inet6)};
+	posix_sockaddr_in6 in6{.sin6_family = inet6,
+						   .sin6_port = big_endian(static_cast<::std::uint_least16_t>(v6.port)),
+						   .sin6_addr = v6.address};
+	details::posix_connect_posix_socket_impl(h.fd, __builtin_addressof(in6), sizeof(in6));
+}
+
+namespace details
+{
+inline int posix_tcp_connect_finish_impl(int fd, open_mode m) FAST_IO_HERBCEPTIONS_THROWS;
+}
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline void posix_finish_connect(basic_posix_family_io_observer<fam, ch_type> h, open_mode m)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	(void)details::posix_tcp_connect_finish_impl(h.fd, m);
+}
+
+inline void posix_bind(basic_posix_family_io_observer<::fast_io::posix_family::native_sock, char> h,
+					   ipv4 v4) FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet{to_posix_sock_family(sock_family::inet)};
+	posix_sockaddr_in in{.sin_family = inet,
+						 .sin_port = big_endian(static_cast<::std::uint_least16_t>(v4.port)),
+						 .sin_addr = v4.address};
+	details::posix_bind_posix_socket_impl(h.fd, __builtin_addressof(in), sizeof(in));
+}
+
+inline void posix_bind(basic_posix_family_io_observer<::fast_io::posix_family::native_sock, char> h,
+					   ipv6 v6) FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet6{to_posix_sock_family(sock_family::inet6)};
+	posix_sockaddr_in6 in6{.sin6_family = inet6,
+						   .sin6_port = big_endian(static_cast<::std::uint_least16_t>(v6.port)),
+						   .sin6_addr = v6.address};
+	details::posix_bind_posix_socket_impl(h.fd, __builtin_addressof(in6), sizeof(in6));
+}
+
+inline ::std::ptrdiff_t posix_sendto(
+	basic_posix_family_io_observer<::fast_io::posix_family::native_sock, char> h, void const *buf,
+	::std::size_t len, int flags, ipv4 v4) FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet{to_posix_sock_family(sock_family::inet)};
+	posix_sockaddr_in in{.sin_family = inet,
+						 .sin_port = big_endian(static_cast<::std::uint_least16_t>(v4.port)),
+						 .sin_addr = v4.address};
+	return details::posix_sendto_posix_socket_impl(h.fd, buf, len, flags, __builtin_addressof(in),
+												  sizeof(in));
+}
+
+inline ::std::ptrdiff_t posix_sendto(
+	basic_posix_family_io_observer<::fast_io::posix_family::native_sock, char> h, void const *buf,
+	::std::size_t len, int flags, ipv6 v6) FAST_IO_HERBCEPTIONS_THROWS
+{
+	constexpr auto inet6{to_posix_sock_family(sock_family::inet6)};
+	posix_sockaddr_in6 in6{.sin6_family = inet6,
+						   .sin6_port = big_endian(static_cast<::std::uint_least16_t>(v6.port)),
+						   .sin6_addr = v6.address};
+	return details::posix_sendto_posix_socket_impl(h.fd, buf, len, flags, __builtin_addressof(in6),
+												  sizeof(in6));
+}
+
+struct posix_udp_packet
+{
+	posix_sockaddr_storage source{};
+	posix_sockaddr_storage original_destination{};
+	posix_socklen_t source_length{};
+	bool has_original_destination{};
+};
+
+template <::fast_io::posix_family fam, ::std::integral ch_type>
+inline ::std::size_t posix_recvmsg_udp(basic_posix_family_io_observer<fam, ch_type> h, void *buffer,
+									   ::std::size_t size, int flags, posix_udp_packet &packet)
+	FAST_IO_HERBCEPTIONS_THROWS
+{
+	struct iovec iov{.iov_base = buffer, .iov_len = size};
+	alignas(::std::uint_least64_t) unsigned char control[256]{};
+	struct msghdr msg{};
+	msg.msg_name = __builtin_addressof(packet.source);
+	msg.msg_namelen = static_cast<posix_socklen_t>(sizeof(packet.source));
+	msg.msg_iov = __builtin_addressof(iov);
+	msg.msg_iovlen = 1;
+	msg.msg_control = control;
+	msg.msg_controllen = sizeof(control);
+	auto const received{details::posix_recvmsg_posix_socket_impl(h.fd, __builtin_addressof(msg), flags)};
+	packet.source_length = msg.msg_namelen;
+	packet.has_original_destination = false;
+	for (struct cmsghdr *cmsg = CMSG_FIRSTHDR(__builtin_addressof(msg)); cmsg != nullptr;
+		 cmsg = CMSG_NXTHDR(__builtin_addressof(msg), cmsg))
+	{
+		if (cmsg->cmsg_level == posix_sockopt_level_ip &&
+			cmsg->cmsg_type == posix_sockopt_recv_orig_dst &&
+			cmsg->cmsg_len >= CMSG_LEN(sizeof(posix_sockaddr_in)))
+		{
+			::fast_io::details::my_memcpy(
+				__builtin_addressof(packet.original_destination), CMSG_DATA(cmsg),
+				sizeof(posix_sockaddr_in));
+			packet.has_original_destination = true;
+			break;
+		}
+		if (cmsg->cmsg_level == posix_sockopt_level_ipv6 &&
+			cmsg->cmsg_type == posix_sockopt_ipv6_recv_orig_dst &&
+			cmsg->cmsg_len >= CMSG_LEN(sizeof(posix_sockaddr_in6)))
+		{
+			::fast_io::details::my_memcpy(
+				__builtin_addressof(packet.original_destination), CMSG_DATA(cmsg),
+				sizeof(posix_sockaddr_in6));
+			packet.has_original_destination = true;
+			break;
+		}
+	}
+	return static_cast<::std::size_t>(received);
+}
+
+struct posix_pollfd
+{
+	int fd{};
+	short events{};
+	short revents{};
+};
+
+inline constexpr short posix_poll_in{
+#ifdef POLLIN
+	POLLIN
+#else
+	0x001
+#endif
+};
+inline constexpr short posix_poll_out{
+#ifdef POLLOUT
+	POLLOUT
+#else
+	0x004
+#endif
+};
+inline constexpr short posix_poll_err{
+#ifdef POLLERR
+	POLLERR
+#else
+	0x008
+#endif
+};
+inline constexpr short posix_poll_hup{
+#ifdef POLLHUP
+	POLLHUP
+#else
+	0x010
+#endif
+};
+
+inline int posix_poll(posix_pollfd *fds, ::std::size_t count, int timeout) FAST_IO_HERBCEPTIONS_THROWS
+{
+#if __has_include(<poll.h>)
+	int ret{::fast_io::noexcept_call(::poll, reinterpret_cast<struct pollfd *>(fds),
+									  static_cast<nfds_t>(count), timeout)};
+	if (ret == -1)
+	{
+		throw_posix_error();
+	}
+	return ret;
+#else
+	(void)fds;
+	(void)count;
+	(void)timeout;
+	throw_posix_error(ENOSYS);
+#endif
+}
+
+inline ::fast_io::ip posix_sockaddr_storage_to_ip(posix_sockaddr_storage const &sa) noexcept
+{
+	return details::posix_sockaddr_to_ip_impl(
+		reinterpret_cast<posix_sockaddr const *>(__builtin_addressof(sa)));
+}
+
+namespace details
+{
 
 /* a no_block stream still connects synchronously, and an async-scheduled
  * posix socket needs no O_NONBLOCK at all — a would-block io_uring op on a
