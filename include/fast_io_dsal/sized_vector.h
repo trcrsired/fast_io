@@ -41,6 +41,8 @@ using sized_vector_zu32 = ::fast_io::containers::sized_vector<::fast_io::size32_
 
 using zu32_sized_vector_zu32 = ::fast_io::containers::sized_vector<::fast_io::size32_t, ::fast_io::size32_t, ::fast_io::native_global_allocator>;
 
+using zu_sized_vector = ::fast_io::containers::sized_vector<::fast_io::size32_t, ::std::size_t, ::fast_io::native_global_allocator>;
+
 namespace containers
 {
 
@@ -66,6 +68,8 @@ template <typename T, typename Alloc = ::fast_io::native_thread_local_allocator>
 using sized_vector_zu32 = ::fast_io::containers::sized_vector<::fast_io::size32_t, T, Alloc>;
 
 using zu32_sized_vector_zu32 = ::fast_io::containers::sized_vector<::fast_io::size32_t, ::fast_io::size32_t, ::fast_io::native_thread_local_allocator>;
+
+using zu_sized_vector = ::fast_io::containers::sized_vector<::fast_io::size32_t, ::std::size_t, ::fast_io::native_thread_local_allocator>;
 } // namespace tlc
 
 } // namespace fast_io

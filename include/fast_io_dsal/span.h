@@ -30,10 +30,12 @@ namespace fast_io
 {
 
 using ::fast_io::containers::span;
+using zu_span = ::fast_io::containers::span<::std::size_t>;
 
 namespace tlc
 {
 using ::fast_io::containers::span;
+using zu_span = ::fast_io::containers::span<::std::size_t>;
 } // namespace tlc
 
 } // namespace fast_io

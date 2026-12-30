@@ -19,9 +19,15 @@ namespace fast_io
 using ::fast_io::containers::index_unchecked;
 using ::fast_io::containers::index_span;
 
+template <::std::size_t N>
+using zu_index_span = ::fast_io::containers::index_span<::std::size_t, N>;
+
 namespace tlc
 {
 using ::fast_io::containers::index_span;
+
+template <::std::size_t N>
+using zu_index_span = ::fast_io::containers::index_span<::std::size_t, N>;
 } // namespace tlc
 
 } // namespace fast_io

@@ -40,6 +40,9 @@ using basic_ranked_btree_map = ::fast_io::containers::basic_ranked_btree_map<K, 
 template <typename K, typename V, typename Alloc = ::fast_io::native_global_allocator>
 using ranked_btree_map = ::fast_io::containers::basic_ranked_btree_map<K, V, Alloc>;
 
+template <typename K, typename Alloc = ::fast_io::native_global_allocator>
+using zu_ranked_btree_map = ::fast_io::containers::basic_ranked_btree_map<K, ::std::size_t, Alloc>;
+
 namespace tlc
 {
 template <typename K, typename V, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
@@ -47,6 +50,9 @@ using basic_ranked_btree_map = ::fast_io::containers::basic_ranked_btree_map<K, 
 
 template <typename K, typename V, typename Alloc = ::fast_io::native_thread_local_allocator>
 using ranked_btree_map = ::fast_io::containers::basic_ranked_btree_map<K, V, Alloc>;
+
+template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
+using zu_ranked_btree_map = ::fast_io::containers::basic_ranked_btree_map<K, ::std::size_t, Alloc>;
 } // namespace tlc
 
 } // namespace fast_io

@@ -16,12 +16,14 @@ using ::fast_io::containers::erase_if;
 using ::fast_io::sized_vector;
 using ::fast_io::sized_vector_zu32;
 using ::fast_io::zu32_sized_vector_zu32;
+using ::fast_io::zu_sized_vector;
 
 namespace tlc
 {
 using ::fast_io::tlc::sized_vector;
 using ::fast_io::tlc::sized_vector_zu32;
 using ::fast_io::tlc::zu32_sized_vector_zu32;
+using ::fast_io::tlc::zu_sized_vector;
 } // namespace tlc
 #endif
 } // namespace fast_io
