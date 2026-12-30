@@ -7,6 +7,11 @@ template <typename key_type, typename mapped_type>
 struct btree_map_entry
 {
 	key_type first;
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
 	mapped_type second;
 
 	constexpr btree_map_entry() requires(::std::default_initializable<key_type> &&
