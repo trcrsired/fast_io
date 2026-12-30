@@ -50,6 +50,10 @@ template <typename M>
 using u32str_btree_map = ::fast_io::basic_str_btree_map<char32_t, M>;
 
 using zu_str_btree_map = ::fast_io::basic_str_btree_map<char, ::std::size_t>;
+using zu_wstr_btree_map = ::fast_io::basic_str_btree_map<wchar_t, ::std::size_t>;
+using zu_u8str_btree_map = ::fast_io::basic_str_btree_map<char8_t, ::std::size_t>;
+using zu_u16str_btree_map = ::fast_io::basic_str_btree_map<char16_t, ::std::size_t>;
+using zu_u32str_btree_map = ::fast_io::basic_str_btree_map<char32_t, ::std::size_t>;
 
 namespace containers
 {
@@ -72,6 +76,10 @@ template <typename M>
 using u32str_btree_map = ::fast_io::tlc::basic_str_btree_map<char32_t, M>;
 
 using zu_str_btree_map = ::fast_io::tlc::basic_str_btree_map<char, ::std::size_t>;
+using zu_wstr_btree_map = ::fast_io::tlc::basic_str_btree_map<wchar_t, ::std::size_t>;
+using zu_u8str_btree_map = ::fast_io::tlc::basic_str_btree_map<char8_t, ::std::size_t>;
+using zu_u16str_btree_map = ::fast_io::tlc::basic_str_btree_map<char16_t, ::std::size_t>;
+using zu_u32str_btree_map = ::fast_io::tlc::basic_str_btree_map<char32_t, ::std::size_t>;
 } // namespace tlc
 
 } // namespace fast_io

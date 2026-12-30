@@ -59,6 +59,10 @@ template <::std::movable mappedtype>
 using u32str_swiss_map = ::fast_io::basic_str_swiss_map<char32_t, mappedtype>;
 
 using zu_str_swiss_map = ::fast_io::basic_str_swiss_map<char, ::std::size_t>;
+using zu_wstr_swiss_map = ::fast_io::basic_str_swiss_map<wchar_t, ::std::size_t>;
+using zu_u8str_swiss_map = ::fast_io::basic_str_swiss_map<char8_t, ::std::size_t>;
+using zu_u16str_swiss_map = ::fast_io::basic_str_swiss_map<char16_t, ::std::size_t>;
+using zu_u32str_swiss_map = ::fast_io::basic_str_swiss_map<char32_t, ::std::size_t>;
 
 namespace tlc
 {
@@ -76,6 +80,10 @@ using u16str_swiss_map = ::fast_io::basic_str_swiss_map<char16_t, mappedtype>;
 template <::std::movable mappedtype>
 using u32str_swiss_map = ::fast_io::basic_str_swiss_map<char32_t, mappedtype>;
 using zu_str_swiss_map = ::fast_io::tlc::basic_str_swiss_map<char, ::std::size_t>;
+using zu_wstr_swiss_map = ::fast_io::tlc::basic_str_swiss_map<wchar_t, ::std::size_t>;
+using zu_u8str_swiss_map = ::fast_io::tlc::basic_str_swiss_map<char8_t, ::std::size_t>;
+using zu_u16str_swiss_map = ::fast_io::tlc::basic_str_swiss_map<char16_t, ::std::size_t>;
+using zu_u32str_swiss_map = ::fast_io::tlc::basic_str_swiss_map<char32_t, ::std::size_t>;
 } // namespace tlc
 #endif
 #endif
