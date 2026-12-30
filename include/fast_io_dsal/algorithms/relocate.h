@@ -74,7 +74,7 @@ inline constexpr U* uninitialized_relocate_pointer(T* first, T* last, U* dest)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -114,7 +114,7 @@ inline constexpr U* uninitialized_relocate_n_pointer(T* first, ::std::size_t cou
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -156,7 +156,7 @@ inline constexpr U* uninitialized_relocate_backward_pointer(T* first, T* last, U
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(d_last, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(d_last, first, count * sizeof(T));
       }
     }
     return d_last;
@@ -200,7 +200,7 @@ inline constexpr U* uninitialized_move_pointer(T* first, T* last, U* dest)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -236,7 +236,7 @@ inline constexpr U* uninitialized_move_n_pointer(T* first, ::std::size_t count, 
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -274,7 +274,7 @@ inline constexpr U* uninitialized_move_backward_pointer(T* first, T* last, U* d_
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(d_last, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(d_last, first, count * sizeof(T));
       }
     }
     return d_last;

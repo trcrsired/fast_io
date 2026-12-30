@@ -3,6 +3,26 @@
 namespace fast_io::details::algorithms
 {
 
+namespace detemplate
+{
+
+inline void *copy_bytes(void *dest, void const *src, ::std::size_t count) noexcept
+{
+	return ::fast_io::freestanding::my_memcpy(dest, src, count);
+}
+
+inline void *move_bytes(void *dest, void const *src, ::std::size_t count) noexcept
+{
+	return ::fast_io::freestanding::my_memmove(dest, src, count);
+}
+
+inline void *set_bytes(void *dest, int value, ::std::size_t count) noexcept
+{
+	return ::fast_io::freestanding::my_memset(dest, value, count);
+}
+
+} // namespace detemplate
+
 template<::std::input_iterator Iter,
   ::std::sentinel_for<Iter> Snt>
 struct iter_pairs

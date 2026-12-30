@@ -28,17 +28,17 @@ inline constexpr void rotate_ptr_memmove(T *first, T *middle, T *last)
   {
     // Save the left side, slide the right side over it, then drop the saved
     // elements into the hole at the end.
-    ::fast_io::freestanding::my_memcpy(saved, first, left * sizeof(T));
-    ::fast_io::freestanding::my_memmove(first, middle, right * sizeof(T));
-    ::fast_io::freestanding::my_memcpy(first + right, saved, left * sizeof(T));
+    ::fast_io::details::algorithms::detemplate::copy_bytes(saved, first, left * sizeof(T));
+    ::fast_io::details::algorithms::detemplate::move_bytes(first, middle, right * sizeof(T));
+    ::fast_io::details::algorithms::detemplate::copy_bytes(first + right, saved, left * sizeof(T));
   }
   else
   {
     // Save the right side, slide the left side over it, then drop the saved
     // elements into the hole at the front.
-    ::fast_io::freestanding::my_memcpy(saved, middle, right * sizeof(T));
-    ::fast_io::freestanding::my_memmove(first + right, first, left * sizeof(T));
-    ::fast_io::freestanding::my_memcpy(first, saved, right * sizeof(T));
+    ::fast_io::details::algorithms::detemplate::copy_bytes(saved, middle, right * sizeof(T));
+    ::fast_io::details::algorithms::detemplate::move_bytes(first + right, first, left * sizeof(T));
+    ::fast_io::details::algorithms::detemplate::copy_bytes(first, saved, right * sizeof(T));
   }
 }
 
@@ -162,17 +162,17 @@ inline constexpr void rotate_ptr_swap_block(T *a, T *b, ::std::size_t n)
       ::std::size_t i{};
       while (n - i >= chunk)
       {
-        ::fast_io::freestanding::my_memcpy(buffer, a + i, chunk * sizeof(T));
-        ::fast_io::freestanding::my_memmove(a + i, b + i, chunk * sizeof(T));
-        ::fast_io::freestanding::my_memcpy(b + i, buffer, chunk * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::copy_bytes(buffer, a + i, chunk * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(a + i, b + i, chunk * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::copy_bytes(b + i, buffer, chunk * sizeof(T));
         i += chunk;
       }
       if (i != n)
       {
         ::std::size_t const tail{n - i};
-        ::fast_io::freestanding::my_memcpy(buffer, a + i, tail * sizeof(T));
-        ::fast_io::freestanding::my_memmove(a + i, b + i, tail * sizeof(T));
-        ::fast_io::freestanding::my_memcpy(b + i, buffer, tail * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::copy_bytes(buffer, a + i, tail * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(a + i, b + i, tail * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::copy_bytes(b + i, buffer, tail * sizeof(T));
       }
     }
   }
@@ -266,7 +266,7 @@ inline constexpr void rotate_ptr_left_one(T *first, T *last)
   {
     if (count != 0)
     {
-      ::fast_io::freestanding::my_memmove(first, first + 1, count * sizeof(T));
+      ::fast_io::details::algorithms::detemplate::move_bytes(first, first + 1, count * sizeof(T));
     }
   }
   else
@@ -290,7 +290,7 @@ inline constexpr void rotate_ptr_right_one(T *first, T *last)
   {
     if (count != 0)
     {
-      ::fast_io::freestanding::my_memmove(first + 1, first, count * sizeof(T));
+      ::fast_io::details::algorithms::detemplate::move_bytes(first + 1, first, count * sizeof(T));
     }
   }
   else

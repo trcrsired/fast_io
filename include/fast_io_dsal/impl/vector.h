@@ -90,13 +90,13 @@ inline void *grow_to_size_iter_impl(vector_model &imp, void *iter, ::std::size_t
 	::std::size_t mx{SIZE_MAX / size};
 	if (newcap > mx) [[unlikely]]
 	{
-		::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+		::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 	}
 	newcap *= size;
 #else
 	if (__builtin_mul_overflow(size, newcap, __builtin_addressof(newcap))) [[unlikely]]
 	{
-		::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+		::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 	}
 #endif
 	return grow_to_byte_size_iter_impl<allocator>(imp, iter, newcap, size, size, alignment);
@@ -126,13 +126,13 @@ inline constexpr void *grow_twice_iter_impl(vector_model &imp, void *iter, ::std
 		constexpr ::std::size_t mx{SIZE_MAX / 2};
 		if (diff > mx) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		toallocate = (diff << 1u);
 #else
 		if (__builtin_mul_overflow(diff, 2u, __builtin_addressof(toallocate))) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 #endif
 	}
@@ -147,6 +147,30 @@ inline constexpr void *grow_twice_impl(vector_model &imp, ::std::size_t size, ::
 	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator::throws_on_allocation_failure || allocator::throws_on_violations)
 {
 	return grow_twice_iter_impl<allocator>(imp, imp.curr_ptr, size, alignment);
+}
+
+inline void erase_trivial_impl(vector_model &imp, void *first, void *last, ::std::size_t size) noexcept
+{
+	auto *curr_ptr{static_cast<::std::byte *>(imp.curr_ptr)};
+	auto *first_ptr{static_cast<::std::byte *>(first)};
+	auto *last_ptr{static_cast<::std::byte *>(last)};
+	::std::size_t const tail{static_cast<::std::size_t>(curr_ptr - last_ptr)};
+	if (tail)
+	{
+		::fast_io::freestanding::my_memmove(first_ptr, last_ptr, tail);
+	}
+	imp.curr_ptr = curr_ptr - static_cast<::std::ptrdiff_t>(last_ptr - first_ptr);
+}
+
+inline void move_backward_trivial_impl(vector_model &imp, void *iter, ::std::size_t size) noexcept
+{
+	auto *curr_ptr{static_cast<::std::byte *>(imp.curr_ptr)};
+	auto *iter_ptr{static_cast<::std::byte *>(iter)};
+	::std::size_t const nbytes{static_cast<::std::size_t>(curr_ptr - iter_ptr)};
+	if (nbytes)
+	{
+		::fast_io::freestanding::my_memmove(iter_ptr + size, iter_ptr, nbytes);
+	}
 }
 
 template <typename allocator>
@@ -475,7 +499,7 @@ private:
 				size_type n{static_cast<size_type>(::fast_io::containers::details::vector::iter_distance(first, last))};
 				if (max_size() < n) [[unlikely]]
 				{
-					::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+					::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 				}
 				auto e{this->imp.end_ptr = (this->imp.curr_ptr = this->imp.begin_ptr =
 												this->allocate_elements(n)) +
@@ -535,7 +559,7 @@ private:
 	{
 		if (max_size() < n) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		if constexpr (::fast_io::freestanding::is_zero_default_constructible_v<value_type>)
 		{
@@ -553,7 +577,7 @@ private:
 	{
 		if (max_size() < n) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		if constexpr (::std::is_trivially_default_constructible_v<value_type>)
 		{
@@ -576,7 +600,7 @@ private:
 	{
 		if (max_size() < n) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		auto e{this->imp.end_ptr = (this->imp.curr_ptr = this->imp.begin_ptr =
 										this->allocate_elements(n)) +
@@ -790,7 +814,7 @@ private:
 	{
 		if (max_size() < newcap) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		if constexpr (::fast_io::freestanding::is_trivially_copyable_or_relocatable_v<value_type>)
 		{
@@ -823,7 +847,7 @@ private:
 					::std::size_t newcapbytes;
 					if (__builtin_mul_overflow(sizeof(value_type), newcap, __builtin_addressof(newcapbytes))) [[unlikely]]
 					{
-						::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+						::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 					}
 					return reinterpret_cast<pointer>(::fast_io::containers::details::vector::detemplate::grow_to_byte_size_iter_impl<allocator_type>(
 						*reinterpret_cast<::fast_io::containers::details::vector_model *>(__builtin_addressof(imp)),
@@ -949,7 +973,8 @@ private:
 		{
 			FAST_IO_IF_NOT_CONSTEVAL
 			{
-				static_cast<void>(::fast_io::algorithms::uninitialized_move_backward_iters(iter, imp.curr_ptr, imp.curr_ptr + 1));
+				auto &model{*reinterpret_cast<::fast_io::containers::details::vector_model *>(__builtin_addressof(imp))};
+				::fast_io::containers::details::vector::detemplate::move_backward_trivial_impl(model, iter, sizeof(value_type));
 				return;
 			}
 		}
@@ -966,7 +991,7 @@ private:
 	{
 		if (max_size() < newcap) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		if constexpr (::fast_io::freestanding::is_trivially_copyable_or_relocatable_v<value_type> && !alloc_with_status)
 		{
@@ -1339,7 +1364,7 @@ public:
 			size_type const old_size{static_cast<size_type>(imp.curr_ptr - imp.begin_ptr)};
 			if (max_size() - old_size < rgsize) [[unlikely]]
 			{
-				::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+				::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 			}
 			size_type const new_size{old_size + rgsize};
 			size_type const cap{static_cast<size_type>(imp.end_ptr - imp.begin_ptr)};
@@ -1551,7 +1576,7 @@ private:
 		size_type const old_size{static_cast<size_type>(imp.curr_ptr - imp.begin_ptr)};
 		if (max_size() - old_size < count) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		size_type const new_size{old_size + count};
 		if (static_cast<size_type>(imp.end_ptr - imp.curr_ptr) < count)
@@ -1588,7 +1613,7 @@ private:
 		size_type const old_size{static_cast<size_type>(imp.curr_ptr - imp.begin_ptr)};
 		if (max_size() - old_size < rgsize) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		size_type const new_size{old_size + rgsize};
 		if (static_cast<size_type>(imp.end_ptr - imp.curr_ptr) < rgsize)
@@ -1746,8 +1771,8 @@ private:
 				{
 					it->~value_type();
 				}
-				::fast_io::algorithms::uninitialized_relocate_iters(it + 1, lastele, it);
-				imp.curr_ptr = lastele - 1;
+				auto &model{*reinterpret_cast<::fast_io::containers::details::vector_model *>(__builtin_addressof(imp))};
+				::fast_io::containers::details::vector::detemplate::erase_trivial_impl(model, it, it + 1, sizeof(value_type));
 				return it;
 			}
 		}
@@ -1778,9 +1803,8 @@ private:
 						p->~value_type();
 					}
 				}
-				// relocation consumes the source images; the stale tail bytes
-				// must not be destroyed
-				imp.curr_ptr = ::fast_io::algorithms::uninitialized_relocate_iters(last, currptr, first);
+				auto &model{*reinterpret_cast<::fast_io::containers::details::vector_model *>(__builtin_addressof(imp))};
+				::fast_io::containers::details::vector::detemplate::erase_trivial_impl(model, first, last, sizeof(value_type));
 				return first;
 			}
 		}

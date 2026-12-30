@@ -23,12 +23,30 @@ invalid index range ...). When the allocator adapter carries the
 throws_on_violations flag the violation is reported through herbceptions,
 otherwise the program terminates.
 */
+[[noreturn]] inline void violation_report_on(::std::errc ec) FAST_IO_HERBCEPTIONS_THROWS
+{
+	::fast_io::herbceptions::throws_errc(ec);
+}
+
 template <bool throwing>
 [[noreturn]] inline constexpr void violation_report(::std::errc ec) FAST_IO_HERBCEPTIONS_THROWS_IF(throwing)
 {
 	if constexpr (throwing)
 	{
-		::fast_io::herbceptions::throws_errc(ec);
+		::fast_io::containers::details::violation_report_on(ec);
+	}
+	else
+	{
+		::fast_io::fast_terminate();
+	}
+}
+
+template <bool throwing>
+[[noreturn]] inline constexpr void violation_report_if_value_too_large() FAST_IO_HERBCEPTIONS_THROWS_IF(throwing)
+{
+	if constexpr (throwing)
+	{
+		::fast_io::containers::details::violation_report_on(::std::errc::value_too_large);
 	}
 	else
 	{
@@ -41,7 +59,7 @@ template <bool throwing>
 {
 	if constexpr (throwing)
 	{
-		::fast_io::herbceptions::throws_errc(::std::errc::invalid_argument);
+		::fast_io::containers::details::violation_report_on(::std::errc::invalid_argument);
 	}
 	else
 	{
@@ -228,7 +246,7 @@ inline constexpr ::std::size_t cal_grow_twice_size(::std::size_t cap) FAST_IO_HE
 	constexpr ::std::size_t mx_half_value{mx_value >> 1u};
 	if (cap == mx_value)
 	{
-		::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+		::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 	}
 	else if (mx_half_value < cap)
 	{

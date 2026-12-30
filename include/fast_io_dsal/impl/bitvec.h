@@ -182,7 +182,7 @@ private:
 		constexpr ::std::size_t mxbyteshalf{max_size() >> 1};
 		if (mxbyteshalf < current_capacity)
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		::std::size_t toallocate{current_capacity << 1u};
 		if (current_capacity == 0)
@@ -201,7 +201,7 @@ private:
 		}
 		if (mxbytes < to_allocate_bytes)
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		auto [new_begin_ptr, new_capacity] = typed_allocator::allocate_zero_at_least(to_allocate_bytes);
 		if (mxbytes < new_capacity)
@@ -752,7 +752,7 @@ public:
 	{
 		if (max_size() - (underlying_digits - 1u) < n) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		if (this->imp.end_pos < n)
 		{

@@ -588,7 +588,7 @@ inline constexpr void deque_grow_to_new_blocks_count_impl(typename allocator::ha
 	{
 		if (__builtin_add_overflow(new_blocks_count_least, 1zu, __builtin_addressof(new_blocks_count_least_p1))) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 	}
 	else
@@ -598,7 +598,7 @@ inline constexpr void deque_grow_to_new_blocks_count_impl(typename allocator::ha
 		new_blocks_count_least_p1 = new_blocks_count_least;
 		if (mx == new_blocks_count_least)
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		++new_blocks_count_least_p1;
 	}
@@ -666,7 +666,7 @@ inline constexpr void deque_allocate_on_empty_common_with_n_impl(typename alloca
 		if (__builtin_add_overflow(initial_allocated_block_counts, 1u,
 								   __builtin_addressof(initial_allocated_block_counts_with_sentinel)))
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 	}
 	else
@@ -675,7 +675,7 @@ inline constexpr void deque_allocate_on_empty_common_with_n_impl(typename alloca
 		constexpr ::std::size_t maxval{::std::numeric_limits<::std::size_t>::max()};
 		if (initial_allocated_block_counts == maxval) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		initial_allocated_block_counts_with_sentinel = initial_allocated_block_counts + 1u;
 	}
@@ -788,7 +788,7 @@ inline constexpr void deque_allocate_init_blocks_dezeroing_impl(typename allocat
 	constexpr ::std::size_t mx{::std::numeric_limits<::std::size_t>::max()};
 	if (blocks_count_least == mx)
 	{
-		::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+		::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 	}
 	using block_typed_allocator = ::fast_io::typed_generic_allocator_adapter<allocator, typename dequecontroltype::controlreplacetype>;
 	auto [start_ptr, blocks_count] = ::fast_io::containers::details::deque_alloc_at_least<block_typed_allocator>(allochdl, blocks_count_least + 1u);
@@ -1384,7 +1384,7 @@ inline constexpr ::std::size_t deque_new_blocks_count_compute_impl(::std::size_t
 		::std::size_t blocksx2;
 		if (__builtin_add_overflow(blocks, blocks, __builtin_addressof(blocksx2)))
 		{
-			::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 		}
 		if (reserved_space_at_opposite_direction < blocksx2)
 		{
@@ -1392,11 +1392,11 @@ inline constexpr ::std::size_t deque_new_blocks_count_compute_impl(::std::size_t
 		}
 		if (__builtin_add_overflow(new_blocks_count_least, reserved_space_at_opposite_direction, __builtin_addressof(reserved_space_at_opposite_direction)))
 		{
-			::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 		}
 		if (__builtin_add_overflow(reserved_space_at_opposite_direction, 1u, __builtin_addressof(reserved_space_at_opposite_direction)))
 		{
-			::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 		}
 		return reserved_space_at_opposite_direction;
 	}
@@ -1406,7 +1406,7 @@ inline constexpr ::std::size_t deque_new_blocks_count_compute_impl(::std::size_t
 		::std::size_t blocksx2{blocks + blocks};
 		if (blocksx2 < blocks)
 		{
-			::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 		}
 		if (reserved_space_at_opposite_direction < blocksx2)
 		{
@@ -1416,12 +1416,12 @@ inline constexpr ::std::size_t deque_new_blocks_count_compute_impl(::std::size_t
 		::std::size_t const mxm{mx - new_blocks_count_least};
 		if (mxm < reserved_space_at_opposite_direction)
 		{
-			::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 		}
 		reserved_space_at_opposite_direction += new_blocks_count_least;
 		if (mx == reserved_space_at_opposite_direction)
 		{
-			::fast_io::containers::details::violation_report<throwing>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing>();
 		}
 		++reserved_space_at_opposite_direction;
 		return reserved_space_at_opposite_direction;
@@ -1531,7 +1531,7 @@ inline constexpr void deque_rebalance_or_grow_insertation_direction_impl(typenam
 	{
 		if (__builtin_add_overflow(old_elements_blocks_count, extrablocks, __builtin_addressof(new_elements_blocks_count))) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 	}
 	else
@@ -1541,7 +1541,7 @@ inline constexpr void deque_rebalance_or_grow_insertation_direction_impl(typenam
 		::std::size_t const mx_sub_extrablocks{mx - extrablocks};
 		if (mx_sub_extrablocks < old_elements_blocks_count)
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		new_elements_blocks_count = old_elements_blocks_count + extrablocks;
 	}
@@ -1555,7 +1555,7 @@ inline constexpr void deque_rebalance_or_grow_insertation_direction_impl(typenam
 	{
 		if (__builtin_add_overflow(capacity_blocks_count_direction, capacity_blocks_count_direction, __builtin_addressof(capacity_blocks_count_direction)))
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 	}
 	else
@@ -1565,7 +1565,7 @@ inline constexpr void deque_rebalance_or_grow_insertation_direction_impl(typenam
 		constexpr ::std::size_t mxdv2m1{(mx >> 1u)};
 		if (mxdv2m1 < capacity_blocks_count_direction)
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		capacity_blocks_count_direction <<= 1u;
 	}
@@ -1753,7 +1753,7 @@ inline constexpr void deque_reserve_back_spaces_impl(typename allocator::handle_
 	{
 		if (__builtin_add_overflow(toallocate, 1u, __builtin_addressof(toallocate)))
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 	}
 	else
@@ -1762,7 +1762,7 @@ inline constexpr void deque_reserve_back_spaces_impl(typename allocator::handle_
 		constexpr ::std::size_t mxval{::std::numeric_limits<::std::size_t>::max()};
 		if (toallocate == mxval)
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		++toallocate;
 	}
@@ -1914,7 +1914,7 @@ inline constexpr void deque_reserve_front_spaces_impl(typename allocator::handle
 	{
 		if (__builtin_add_overflow(toallocate, 1u, __builtin_addressof(toallocate)))
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 	}
 	else
@@ -1923,7 +1923,7 @@ inline constexpr void deque_reserve_front_spaces_impl(typename allocator::handle
 		constexpr ::std::size_t mxval{::std::numeric_limits<::std::size_t>::max()};
 		if (toallocate == mxval)
 		{
-			::fast_io::containers::details::violation_report<allocator::throws_on_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<allocator::throws_on_overflow>();
 		}
 		++toallocate;
 	}
@@ -4281,7 +4281,7 @@ private:
 
 	inline constexpr iterator erase_unchecked_nodestroy_impl(iterator first, iterator last, bool moveleft) noexcept
 	{
-		if constexpr (::fast_io::freestanding::is_trivially_copyable_or_relocatable_v<value_type> && 0)
+		if constexpr (::fast_io::freestanding::is_trivially_copyable_or_relocatable_v<value_type>)
 		{
 			FAST_IO_IF_NOT_CONSTEVAL
 			{

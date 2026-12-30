@@ -28,38 +28,184 @@ struct sized_string_internal
 	uinttype capacity{};
 };
 
+namespace sized_string_detemplate
+{
+
+template <typename uinttype, ::std::size_t sz>
+inline ::fast_io::containers::details::string_model load_model(::fast_io::containers::details::sized_string_model<uinttype> const &imp) noexcept
+{
+	void *begin{imp.begin_ptr};
+	if (begin == nullptr)
+	{
+		return {nullptr, nullptr, nullptr};
+	}
+	auto *b{::fast_io::containers::details::string_detemplate::byte_ptr(begin)};
+	return {begin, b + static_cast<::std::size_t>(imp.size) * sz, b + static_cast<::std::size_t>(imp.capacity) * sz};
+}
+
+template <typename uinttype, ::std::size_t sz>
+inline void store_model(::fast_io::containers::details::sized_string_model<uinttype> &imp,
+						::fast_io::containers::details::string_model const &model) noexcept
+{
+	imp.begin_ptr = model.begin_ptr;
+	::std::size_t const elems{::fast_io::containers::details::string_detemplate::element_span<sz>(model.begin_ptr, model.curr_ptr)};
+	::std::size_t const cap{::fast_io::containers::details::string_detemplate::element_span<sz>(model.begin_ptr, model.end_ptr)};
+	constexpr ::std::size_t mx{static_cast<::std::size_t>(::std::numeric_limits<uinttype>::max())};
+	imp.size = static_cast<uinttype>(elems);
+	imp.capacity = static_cast<uinttype>(cap < mx ? cap : mx);
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline void allocate_zero(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t n)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	::fast_io::containers::details::string_model model{};
+	::fast_io::containers::details::string_detemplate::allocate_zero<allocator_type, sz, align>(model, n);
+	store_model<uinttype, sz>(imp, model);
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline void allocate_fill(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t n, void const *value)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	::fast_io::containers::details::string_model model{};
+	::fast_io::containers::details::string_detemplate::allocate_fill<allocator_type, sz, align>(model, n, value);
+	store_model<uinttype, sz>(imp, model);
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline void assign_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, void const *src, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::fast_io::containers::details::string_detemplate::assign_impl<allocator_type, sz, align>(model, src, n);
+	store_model<uinttype, sz>(imp, model);
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline void assign_characters(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t n, void const *value)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::fast_io::containers::details::string_detemplate::assign_characters<allocator_type, sz, align>(model, n, value);
+	store_model<uinttype, sz>(imp, model);
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline ::std::size_t insert_cold_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t pos, void const *src, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::std::size_t const ret{::fast_io::containers::details::string_detemplate::insert_cold_impl<allocator_type, sz, align>(model, pos, src, n)};
+	store_model<uinttype, sz>(imp, model);
+	return ret;
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline ::std::size_t insert_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t pos, void const *src, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::std::size_t const ret{::fast_io::containers::details::string_detemplate::insert_impl<allocator_type, sz, align>(model, pos, src, n)};
+	store_model<uinttype, sz>(imp, model);
+	return ret;
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline void append_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, void const *src, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::fast_io::containers::details::string_detemplate::append_impl<allocator_type, sz, align>(model, src, n);
+	store_model<uinttype, sz>(imp, model);
+}
+
+template <typename uinttype, ::std::size_t sz, typename T>
+inline ::std::size_t erase_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t first, ::std::size_t last) noexcept
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::std::size_t const ret{::fast_io::containers::details::string_detemplate::erase_impl<sz>(model, first, last)};
+	store_model<uinttype, sz>(imp, model);
+	return ret;
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline ::std::size_t replace_cold_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t first, ::std::size_t last,
+									   void const *src, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::std::size_t const ret{::fast_io::containers::details::string_detemplate::replace_cold_impl<allocator_type, sz, align>(model, first, last, src, n)};
+	store_model<uinttype, sz>(imp, model);
+	return ret;
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline ::std::size_t replace_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t first, ::std::size_t last,
+								  void const *src, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::std::size_t const ret{::fast_io::containers::details::string_detemplate::replace_impl<allocator_type, sz, align>(model, first, last, src, n)};
+	store_model<uinttype, sz>(imp, model);
+	return ret;
+}
+
+template <typename allocator_type, typename uinttype, ::std::size_t sz, ::std::size_t align, typename T>
+inline void resize_impl(::fast_io::containers::details::sized_string_internal<T, uinttype> &rawimp, ::std::size_t count, void const *value)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(allocator_throws_any<allocator_type>)
+{
+	auto &imp{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(rawimp))};
+	auto model{load_model<uinttype, sz>(imp)};
+	::fast_io::containers::details::string_detemplate::resize_impl<allocator_type, sz, align>(model, count, value);
+	store_model<uinttype, sz>(imp, model);
+}
+
+} // namespace sized_string_detemplate
+
 template <typename allocator_type, ::std::integral chtype>
 inline constexpr ::fast_io::basic_allocation_least_result<chtype *> sized_string_allocate_init(chtype const *first, ::std::size_t n)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_on_allocation_failure<allocator_type>)
 {
-	using typed_allocator_type = typed_generic_allocator_adapter<allocator_type, chtype>;
-	// n is not possible to SIZE_MAX since that would overflow the memory which is not possible
-	::std::size_t const np1{static_cast<::std::size_t>(n + 1u)};
-	auto [ptr, allocn]{typed_allocator_type::allocate_at_least(np1)};
-	*::fast_io::algorithms::non_overlapped_copy_n_iters(first, n, ptr) = 0;
-	return {ptr, static_cast<::std::size_t>(allocn - 1u)};
+#if __cpp_constexpr_dynamic_alloc >= 201907L
+	if (__builtin_is_constant_evaluated())
+	{
+		using typed_allocator_type = typed_generic_allocator_adapter<allocator_type, chtype>;
+		::std::size_t const np1{static_cast<::std::size_t>(n + 1u)};
+		auto [ptr, allocn]{typed_allocator_type::allocate_at_least(np1)};
+		*::fast_io::algorithms::non_overlapped_copy_n_iters(first, n, ptr) = 0;
+		return {ptr, static_cast<::std::size_t>(allocn - 1u)};
+	}
+#endif
+	auto res{string_detemplate::allocate_init<allocator_type, sizeof(chtype), alignof(chtype)>(first, n)};
+	return {static_cast<chtype *>(res.ptr), res.capacity};
 }
 
 template <typename allocator_type, typename uinttype, ::std::integral chtype>
 inline constexpr void sized_string_heap_dilate_uncheck(::fast_io::containers::details::sized_string_internal<chtype, uinttype> &imp, ::std::size_t rsize)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_on_allocation_failure<allocator_type>)
 {
-	using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
-	using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
-
-	::std::size_t const bfsize{imp.capacity};
-	::std::size_t const strsize{imp.size};
-
-	chtype *ptr;
-	auto beginptr{imp.begin_ptr};
-	bool const is_sso{!bfsize};
-	if (is_sso)
-	{
-		beginptr = nullptr;
-	}
 #if __cpp_constexpr_dynamic_alloc >= 201907L
-	FAST_IO_IF_CONSTEVAL
+	if (__builtin_is_constant_evaluated())
 	{
+		using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
+		using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
+		::std::size_t const bfsize{imp.capacity};
+		::std::size_t const strsize{imp.size};
+		chtype *beginptr{imp.begin_ptr};
+		bool const is_sso{!bfsize};
+		if (is_sso)
+		{
+			beginptr = nullptr;
+		}
 		auto [newptr, newcap] = typed_allocator_type::allocate_at_least(rsize + 1u);
 		if (beginptr != nullptr)
 		{
@@ -69,50 +215,36 @@ inline constexpr void sized_string_heap_dilate_uncheck(::fast_io::containers::de
 			}
 			typed_allocator_type::deallocate_n(beginptr, bfsize);
 		}
-		ptr = newptr;
-		rsize = newcap - 1u;
+		constexpr ::std::size_t uintmx{static_cast<::std::size_t>(::std::numeric_limits<uinttype>::max())};
+		imp.begin_ptr = newptr;
+		imp.size = static_cast<uinttype>(strsize);
+		imp.capacity = static_cast<uinttype>(static_cast<::std::size_t>(newcap - 1u) < uintmx ? newcap - 1u : uintmx);
+		return;
 	}
-	else
 #endif
-	{
-		if constexpr (typed_allocator_type::has_reallocate)
-		{
-			auto [newptr, newcap] = typed_allocator_type::reallocate_at_least(beginptr, rsize + 1u);
-			ptr = newptr;
-			rsize = newcap - 1u;
-		}
-		else
-		{
-			auto [newptr, newcap] = typed_allocator_type::reallocate_n_at_least(beginptr, bfsize, rsize + 1u);
-			ptr = newptr;
-			rsize = newcap - 1u;
-		}
-	}
-	constexpr ::std::size_t uintmx{static_cast<::std::size_t>(::std::numeric_limits<uinttype>::max())};
-	imp.begin_ptr = ptr;
-	imp.size = static_cast<uinttype>(strsize);
-	imp.capacity = static_cast<uinttype>(rsize < uintmx ? rsize : uintmx);
+	auto &model{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> *>(__builtin_addressof(imp))};
+	auto smodel{sized_string_detemplate::load_model<uinttype, sizeof(chtype)>(model)};
+	string_detemplate::dilate_uncheck<allocator_type, sizeof(chtype), alignof(chtype)>(smodel, rsize);
+	sized_string_detemplate::store_model<uinttype, sizeof(chtype)>(model, smodel);
 }
 
 template <typename allocator_type, typename uinttype, ::std::integral chtype>
 inline constexpr void sized_string_push_back_heap_grow_twice(::fast_io::containers::details::sized_string_internal<chtype, uinttype> &imp)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 {
-
 	::std::size_t const bfsize{imp.capacity};
 	::std::size_t const bfsizep1{bfsize + 1u};
-
 	constexpr ::std::size_t mxsz{SIZE_MAX / sizeof(chtype) / 2u};
 	if (mxsz < bfsizep1) [[unlikely]]
 	{
-		::fast_io::containers::details::violation_report<::fast_io::containers::details::allocator_throws_on_overflow<allocator_type>>(::std::errc::value_too_large);
+		violation_report_if_value_too_large<allocator_throws_on_overflow<allocator_type>>();
 	}
 	::std::size_t const bfsizep1mul2{bfsizep1 << 1u};
 	if (static_cast<::std::size_t>(::std::numeric_limits<uinttype>::max()) < bfsizep1mul2) [[unlikely]]
 	{
-		::fast_io::containers::details::violation_report<::fast_io::containers::details::allocator_throws_on_overflow<allocator_type>>(::std::errc::value_too_large);
+		violation_report_if_value_too_large<allocator_throws_on_overflow<allocator_type>>();
 	}
-	return ::fast_io::containers::details::sized_string_heap_dilate_uncheck<allocator_type>(imp, bfsizep1mul2);
+	sized_string_heap_dilate_uncheck<allocator_type>(imp, bfsizep1mul2);
 }
 
 } // namespace details
@@ -186,15 +318,24 @@ public:
 		}
 		else
 		{
-			using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
-			using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
 			constexpr size_type mx{::std::numeric_limits<size_type>::max()};
-			if (n == mx)
+			if (n == mx) [[unlikely]]
 			{
-				::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+				::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 			}
-			auto [ptr, newcap]{typed_allocator_type::allocate_zero_at_least(n + 1u)};
-			this->imp = {ptr, n, static_cast<uinttype>(newcap - 1u)};
+#if __cpp_constexpr_dynamic_alloc >= 201907L
+			if (__builtin_is_constant_evaluated())
+			{
+				using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
+				using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
+				auto [ptr, newcap]{typed_allocator_type::allocate_zero_at_least(n + 1u)};
+				this->imp = {ptr, n, static_cast<uinttype>(newcap - 1u)};
+			}
+			else
+#endif
+			{
+				::fast_io::containers::details::sized_string_detemplate::allocate_zero<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, n);
+			}
 		}
 	}
 
@@ -207,17 +348,25 @@ public:
 		}
 		else
 		{
-
-			using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
-			using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
 			constexpr size_type mx{::std::numeric_limits<size_type>::max()};
-			if (n == mx)
+			if (n == mx) [[unlikely]]
 			{
-				::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+				::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 			}
-			auto [ptr, cap]{typed_allocator_type::allocate_at_least(n + 1u)};
-			this->imp = {ptr, n, static_cast<uinttype>(cap - 1u)};
-			*::fast_io::algorithms::uninitialized_fill_iters(ptr, ptr + n, ch) = 0;
+#if __cpp_constexpr_dynamic_alloc >= 201907L
+			if (__builtin_is_constant_evaluated())
+			{
+				using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
+				using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
+				auto [ptr, cap]{typed_allocator_type::allocate_at_least(n + 1u)};
+				this->imp = {ptr, n, static_cast<uinttype>(cap - 1u)};
+				*::fast_io::algorithms::uninitialized_fill_iters(ptr, ptr + n, ch) = 0;
+			}
+			else
+#endif
+			{
+				::fast_io::containers::details::sized_string_detemplate::allocate_fill<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, n, __builtin_addressof(ch));
+			}
 		}
 	}
 
@@ -514,6 +663,11 @@ private:
 	inline constexpr void assign_impl(char_type const *otherptr, ::std::size_t othern)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::fast_io::containers::details::sized_string_detemplate::assign_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, otherptr, othern);
+			return;
+		}
 		auto thisbegin{this->imp.begin_ptr};
 		auto thisend{(this->imp.begin_ptr + this->imp.capacity)};
 		::std::size_t const thiscap{static_cast<::std::size_t>(thisend - thisbegin)};
@@ -543,6 +697,11 @@ public:
 	inline constexpr void assign_characters(size_type n, char_type ch)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::fast_io::containers::details::sized_string_detemplate::assign_characters<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, n, __builtin_addressof(ch));
+			return;
+		}
 		auto beginptr{this->imp.begin_ptr};
 		auto endptr{(this->imp.begin_ptr + this->imp.capacity)};
 		size_type const thiscap{static_cast<size_type>(endptr - beginptr)};
@@ -551,7 +710,7 @@ public:
 			constexpr size_type mx{::std::numeric_limits<size_type>::max()};
 			if (n == mx)
 			{
-				::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+				::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 			}
 			this->destroy();
 			size_type const np1{static_cast<size_type>(n + 1u)};
@@ -605,6 +764,12 @@ private:
 	inline constexpr pointer insert_cold_impl(pointer insertpos, char_type const *otherptr, size_type othern)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::std::size_t const pos{static_cast<::std::size_t>(insertpos - this->imp.begin_ptr)};
+			::std::size_t const ret{::fast_io::containers::details::sized_string_detemplate::insert_cold_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, pos, otherptr, othern)};
+			return this->imp.begin_ptr + ret;
+		}
 		using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
 		using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
 		constexpr size_type mx{::std::numeric_limits<size_type>::max()};
@@ -640,7 +805,7 @@ private:
 		}
 		if (newcap == mx)
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		size_type const newcapp1{static_cast<size_type>(newcap + 1u)};
 
@@ -678,6 +843,11 @@ private:
 	{
 		if (!othern)
 		{
+			return;
+		}
+		if (!__builtin_is_constant_evaluated())
+		{
+			::fast_io::containers::details::sized_string_detemplate::append_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, otherptr, othern);
 			return;
 		}
 		auto beginptr{this->imp.begin_ptr}, currptr{(this->imp.begin_ptr + this->imp.size)}, endptr{(this->imp.begin_ptr + this->imp.capacity)};
@@ -851,7 +1021,7 @@ public:
 	{
 		if (::std::numeric_limits<size_type>::max() <= new_cap) [[unlikely]]
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		auto begin_ptr{this->imp.begin_ptr};
 		if (new_cap <= static_cast<size_type>((imp.begin_ptr + imp.capacity) - begin_ptr))
@@ -874,9 +1044,15 @@ public:
 private:
 	inline constexpr void destroy() noexcept
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			auto const &model{*reinterpret_cast<::fast_io::containers::details::sized_string_model<uinttype> const *>(__builtin_addressof(this->imp))};
+			auto smodel{::fast_io::containers::details::sized_string_detemplate::load_model<uinttype, sizeof(char_type)>(model)};
+			::fast_io::containers::details::string_detemplate::destroy<allocator_type, sizeof(char_type), alignof(char_type)>(smodel);
+			return;
+		}
 		auto beginptr{this->imp.begin_ptr};
 		auto endptr{(this->imp.begin_ptr + this->imp.capacity)};
-
 		if (beginptr == endptr)
 		{
 			return;
@@ -896,6 +1072,12 @@ private:
 	inline constexpr pointer insert_impl(pointer ptr, char_type const *otherptr, size_type othern)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::std::size_t const pos{static_cast<::std::size_t>(ptr - this->imp.begin_ptr)};
+			::std::size_t const ret{::fast_io::containers::details::sized_string_detemplate::insert_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, pos, otherptr, othern)};
+			return this->imp.begin_ptr + ret;
+		}
 		auto beginptr{this->imp.begin_ptr}, currptr{(this->imp.begin_ptr + this->imp.size)}, endptr{(this->imp.begin_ptr + this->imp.capacity)};
 		size_type thissize{static_cast<size_type>(currptr - beginptr)};
 		size_type thiscap{static_cast<size_type>(endptr - beginptr)};
@@ -955,6 +1137,13 @@ public:
 private:
 	inline constexpr pointer erase_impl(pointer first, pointer last) noexcept
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::std::size_t const firstidx{static_cast<::std::size_t>(first - this->imp.begin_ptr)};
+			::std::size_t const lastidx{static_cast<::std::size_t>(last - this->imp.begin_ptr)};
+			::std::size_t const ret{::fast_io::containers::details::sized_string_detemplate::erase_impl<uinttype, sizeof(char_type)>(this->imp, firstidx, lastidx)};
+			return this->imp.begin_ptr + ret;
+		}
 		if (this->imp.capacity != 0) [[likely]]
 		{
 			this->imp.size = static_cast<uinttype>(::fast_io::algorithms::copy_iters(last, (this->imp.begin_ptr + this->imp.size), first) - this->imp.begin_ptr);
@@ -1043,6 +1232,13 @@ private:
 	inline constexpr pointer replace_cold_impl(pointer first, pointer last, const_pointer otherptr, size_type othern)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::std::size_t const firstidx{static_cast<::std::size_t>(first - this->imp.begin_ptr)};
+			::std::size_t const lastidx{static_cast<::std::size_t>(last - this->imp.begin_ptr)};
+			::std::size_t const ret{::fast_io::containers::details::sized_string_detemplate::replace_cold_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, firstidx, lastidx, otherptr, othern)};
+			return this->imp.begin_ptr + ret;
+		}
 		using untyped_allocator_type = ::fast_io::containers::details::generic_allocator_adapter_preserving_flags<allocator_type>;
 		using typed_allocator_type = typed_generic_allocator_adapter<untyped_allocator_type, chtype>;
 		constexpr size_type mx{::std::numeric_limits<size_type>::max()};
@@ -1072,7 +1268,7 @@ private:
 		}
 		if (newcap == mx)
 		{
-			::fast_io::containers::details::violation_report<throwing_overflow>(::std::errc::value_too_large);
+			::fast_io::containers::details::violation_report_if_value_too_large<throwing_overflow>();
 		}
 		size_type const newcapp1{static_cast<size_type>(newcap + 1u)};
 		auto [ptr, allocn]{typed_allocator_type::allocate_at_least(newcapp1)};
@@ -1094,6 +1290,13 @@ private:
 	inline constexpr pointer replace_impl(pointer first, pointer last, const_pointer otherdata, size_type othersize)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::std::size_t const firstidx{static_cast<::std::size_t>(first - this->imp.begin_ptr)};
+			::std::size_t const lastidx{static_cast<::std::size_t>(last - this->imp.begin_ptr)};
+			::std::size_t const ret{::fast_io::containers::details::sized_string_detemplate::replace_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, firstidx, lastidx, otherdata, othersize)};
+			return this->imp.begin_ptr + ret;
+		}
 		size_type const toremoven{static_cast<size_type>(last - first)};
 		auto currptr{(this->imp.begin_ptr + this->imp.size)};
 		if (othersize < toremoven) [[likely]]
@@ -1101,7 +1304,7 @@ private:
 			auto itr{::fast_io::algorithms::copy_n_iters(otherdata, othersize, first)};
 			if (itr != last)
 			{
-				this->imp.size = static_cast<uinttype>(::fast_io::algorithms::copy_backward_iters(itr, last, currptr) - this->imp.begin_ptr);
+				this->imp.size = static_cast<uinttype>(::fast_io::algorithms::copy_iters(last, currptr, itr) - this->imp.begin_ptr);
 				this->imp.begin_ptr[this->imp.size] = 0;
 			}
 			return first;
@@ -1521,6 +1724,11 @@ public:
 	inline constexpr void resize(size_type count, char_type ch)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(throwing_any)
 	{
+		if (!__builtin_is_constant_evaluated())
+		{
+			::fast_io::containers::details::sized_string_detemplate::resize_impl<allocator_type, uinttype, sizeof(char_type), alignof(char_type)>(this->imp, count, __builtin_addressof(ch));
+			return;
+		}
 		auto beginptr{this->imp.begin_ptr}, currptr{(this->imp.begin_ptr + this->imp.size)};
 		auto endptr{(this->imp.begin_ptr + this->imp.capacity)};
 		size_type thissize{static_cast<size_type>(currptr - beginptr)};

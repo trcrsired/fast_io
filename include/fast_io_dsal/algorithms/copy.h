@@ -53,7 +53,7 @@ inline constexpr U* copy_pointer(T* first, T* last, U* dest)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -86,7 +86,7 @@ inline constexpr U* copy_n_pointer(T* first, ::std::size_t count, U* dest)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -121,7 +121,7 @@ inline constexpr U* copy_backward_pointer(T* first, T* last, U* d_last)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(d_last, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(d_last, first, count * sizeof(T));
       }
     }
   }
@@ -156,7 +156,7 @@ inline constexpr U* non_overlapped_copy_pointer(T* first, T* last, U* dest)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memcpy(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::copy_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -189,7 +189,7 @@ inline constexpr U* non_overlapped_copy_n_pointer(T* first, ::std::size_t count,
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memcpy(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::copy_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -385,7 +385,7 @@ inline constexpr U* uninitialized_copy_pointer(T* first, T* last, U* dest)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -421,7 +421,7 @@ inline constexpr U* uninitialized_copy_n_pointer(T* first, ::std::size_t count, 
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(dest, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(dest, first, count * sizeof(T));
       }
     }
     return dest + count;
@@ -459,7 +459,7 @@ inline constexpr U* uninitialized_copy_backward_pointer(T* first, T* last, U* d_
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memmove(d_last, first, count * sizeof(T));
+        ::fast_io::details::algorithms::detemplate::move_bytes(d_last, first, count * sizeof(T));
       }
     }
     return d_last;

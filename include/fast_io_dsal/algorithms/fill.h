@@ -80,7 +80,7 @@ inline constexpr T *fill_pointer(T *first, T *last, U const &value)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first),
           static_cast<int>(static_cast<unsigned char>(value)), count);
       }
@@ -113,7 +113,7 @@ inline constexpr T *fill_n_pointer(T *first, ::std::size_t count, U const &value
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first),
           static_cast<int>(static_cast<unsigned char>(value)), count);
       }
@@ -149,7 +149,7 @@ inline constexpr T *uninitialized_fill_pointer(T *first, T *last, U const &value
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first),
           static_cast<int>(static_cast<unsigned char>(value)), count);
       }
@@ -188,7 +188,7 @@ inline constexpr T *uninitialized_fill_n_pointer(
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first),
           static_cast<int>(static_cast<unsigned char>(value)), count);
       }

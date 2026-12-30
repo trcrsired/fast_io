@@ -58,7 +58,7 @@ inline constexpr T *uninitialized_default_construct_pointer(T *first, T *last)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first), 0, count * sizeof(T));
       }
       return last;
@@ -95,7 +95,7 @@ inline constexpr T *uninitialized_default_construct_n_pointer(
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first), 0, count * sizeof(T));
       }
       return first + count;
@@ -132,7 +132,7 @@ inline constexpr T *uninitialized_value_construct_pointer(T *first, T *last)
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first), 0, count * sizeof(T));
       }
       return last;
@@ -169,7 +169,7 @@ inline constexpr T *uninitialized_value_construct_n_pointer(
     {
       if (count != 0)
       {
-        ::fast_io::freestanding::my_memset(
+        ::fast_io::details::algorithms::detemplate::set_bytes(
           static_cast<void *>(first), 0, count * sizeof(T));
       }
       return first + count;
