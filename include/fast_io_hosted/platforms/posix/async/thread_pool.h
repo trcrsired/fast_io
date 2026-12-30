@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 /*
  * POSIX thread-pool async backend — the portable fallback scheduler for
  * platforms without a true completion kernel (everything that is not
@@ -1146,8 +1146,10 @@ inline void async_connect_define(
 	}
 }
 
-/* io_async selects the pool on POSIX platforms with no real backend */
-#if defined(__linux__) && !defined(__ANDROID__)
+/* io_async selects the pool on POSIX platforms with no real backend.
+ * FAST_IO_FORCE_POSIX_THREAD_POOL opts out of io_uring on Linux for kernels
+ * or build targets without io_uring support. */
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(FAST_IO_FORCE_POSIX_THREAD_POOL)
 
 template <::std::integral char_type>
 inline constexpr ::fast_io::io_type_t<linux_io_uring_observer>
