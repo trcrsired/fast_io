@@ -50,21 +50,27 @@ inline constexpr ::fast_io::containers::details::find_btree_node_insert_position
 																															typename nodetype::char_type const *keystrptr, ::std::size_t keystrn) noexcept
 {
 	using char_type = typename nodetype::char_type;
-	auto *b{node->keys}, *i{b}, *e{b + node->size};
-
-	::fast_io::containers::basic_string_view<char_type> newkey(keystrptr, keystrn);
-
-	bool found{};
-	for (; i != e; ++i)
+	::fast_io::containers::basic_string_view<char_type> const newkey(keystrptr, keystrn);
+	::std::size_t lo{};
+	::std::size_t hi{node->size};
+	while (lo < hi)
 	{
-		auto cmpres{newkey <=> i->strvw()};
-		if (cmpres <= 0)
+		::std::size_t const mid{lo + (hi - lo) / 2u};
+		auto const cmpres{newkey <=> node->keys[mid].strvw()};
+		if (cmpres == 0)
 		{
-			found = (cmpres == 0);
-			break;
+			return {mid, true};
+		}
+		if (cmpres < 0)
+		{
+			hi = mid;
+		}
+		else
+		{
+			lo = mid + 1u;
 		}
 	}
-	return {static_cast<::std::size_t>(i - b), found};
+	return {lo, false};
 }
 
 
