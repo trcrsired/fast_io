@@ -54,6 +54,32 @@ namespace details
  * flag entirely for connected sockets; it is purely an async-capability
  * marker (WSA_FLAG_OVERLAPPED) on the win32 side. tcp_listen keeps it —
  * the drain pattern needs nonblocking accept */
+inline int posix_tcp_connect_finish_impl(int fd, open_mode m) FAST_IO_HERBCEPTIONS_THROWS
+{
+#if defined(FAST_IO_FORCE_POSIX_THREAD_POOL)
+	/* the thread-pool backend parks a worker by polling a nonblocking fd;
+	   mark it nonblocking after the synchronous connect so the worker never
+	   sleeps inside read/write without the pool accounting for it */
+	if ((m & open_mode::no_block) == open_mode::no_block)
+	{
+#if defined(F_GETFL) && defined(F_SETFL) && defined(O_NONBLOCK)
+		int const flags{::fast_io::details::sys_fcntl(fd, F_GETFL)};
+		::fast_io::details::sys_fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+#endif
+	}
+#else
+	(void)fd;
+	(void)m;
+#endif
+	return fd;
+}
+
+/* a no_block stream still connects synchronously, and an async-scheduled
+ * posix socket needs no O_NONBLOCK at all — a would-block io_uring op on a
+ * nonblocking socket reports EAGAIN instead of staying pending. Strip the
+ * flag entirely for connected sockets; it is purely an async-capability
+ * marker (WSA_FLAG_OVERLAPPED) on the win32 side. tcp_listen keeps it —
+ * the drain pattern needs nonblocking accept */
 inline int posix_tcp_connect_v4_impl(ipv4 v4, open_mode m)
 	FAST_IO_HERBCEPTIONS_THROWS
 {
@@ -64,7 +90,7 @@ inline int posix_tcp_connect_v4_impl(ipv4 v4, open_mode m)
 						 .sin_port = big_endian(static_cast<::std::uint_least16_t>(v4.port)),
 						 .sin_addr = v4.address};
 	posix_connect(soc, __builtin_addressof(in), sizeof(in));
-	return soc.release();
+	return posix_tcp_connect_finish_impl(soc.release(), m);
 }
 
 inline int posix_tcp_connect_v6_impl(ipv6 v6, open_mode m)
@@ -77,7 +103,7 @@ inline int posix_tcp_connect_v6_impl(ipv6 v6, open_mode m)
 						   .sin6_port = big_endian(static_cast<::std::uint_least16_t>(v6.port)),
 						   .sin6_addr = v6.address};
 	posix_connect(soc, __builtin_addressof(in6), sizeof(in6));
-	return soc.release();
+	return posix_tcp_connect_finish_impl(soc.release(), m);
 }
 
 inline int posix_tcp_connect_ip_impl(ip v, open_mode m)
@@ -98,7 +124,7 @@ inline int posix_tcp_connect_ip_impl(ip v, open_mode m)
 			.sin6_family = inet6, .sin6_port = big_endian(v.port), .sin6_addr = v.address.address.v6};
 		posix_connect(soc, __builtin_addressof(in6), sizeof(in6));
 	}
-	return soc.release();
+	return posix_tcp_connect_finish_impl(soc.release(), m);
 }
 
 inline ::fast_io::ip posix_sockaddr_to_ip_impl(posix_sockaddr const *sa) noexcept

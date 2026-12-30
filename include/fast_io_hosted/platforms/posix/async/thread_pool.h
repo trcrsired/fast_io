@@ -870,7 +870,7 @@ public:
 				/* one parked worker per idle keep-alive connection is the
 				 * baseline; a browser holds six per host and range-seeking
 				 * players open more, so leave generous on-demand headroom */
-				constexpr ::std::size_t grow_ceiling{64zu};
+				constexpr ::std::size_t grow_ceiling{512zu};
 				capacity = initial_workers < grow_ceiling ? grow_ceiling : initial_workers;
 			}
 			this->workers = ::fast_io::native_typed_global_allocator<pthread_t>::allocate(capacity);
