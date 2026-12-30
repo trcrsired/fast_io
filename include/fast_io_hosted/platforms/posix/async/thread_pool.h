@@ -747,7 +747,20 @@ inline void posix_thread_pool_connect_run(posix_thread_pool_node *p) noexcept
 			{
 				throw throws e;
 			}
-			posix_thread_pool_wait_io(self->state, self->fd, POLLOUT);
+			if (self->has_deadline)
+			{
+				if (!posix_thread_pool_wait_io_deadline(self->state, self->fd, POLLOUT,
+													  self->deadline))
+				{
+					self->err = ::fast_io::details::async_make_error(
+						::std::errc::timed_out);
+					return;
+				}
+			}
+			else
+			{
+				posix_thread_pool_wait_io(self->state, self->fd, POLLOUT);
+			}
 			int soerr{};
 			::fast_io::posix_socklen_t n{static_cast<::fast_io::posix_socklen_t>(sizeof(soerr))};
 			if (::fast_io::noexcept_call(::getsockopt, self->fd, SOL_SOCKET, SO_ERROR,
