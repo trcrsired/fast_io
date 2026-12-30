@@ -26,6 +26,7 @@ module;
 #include <fast_io_dsal/str_ranked_btree_set.h>
 #include <fast_io_dsal/str_ranked_btree_map.h>
 #include <fast_io_dsal/btree_map.h>
+#include <fast_io_dsal/ranked_btree_map.h>
 
 #if !(((__STDC_HOSTED__ == 1 && (!defined(_GLIBCXX_HOSTED) || _GLIBCXX_HOSTED == 1) && !defined(_LIBCPP_FREESTANDING)) || \
 	   defined(FAST_IO_ENABLE_HOSTED_FEATURES)))
@@ -88,6 +89,7 @@ containers
 #include "fast_io_inc/dsal/str_ranked_btree_set.inc"
 #include "fast_io_inc/dsal/str_ranked_btree_map.inc"
 #include "fast_io_inc/dsal/btree_map.inc"
+#include "fast_io_inc/dsal/ranked_btree_map.inc"
 
 /*
 algorithms
