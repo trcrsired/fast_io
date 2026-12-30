@@ -263,14 +263,14 @@ template <::std::integral char_type, ::std::size_t buffer_size>
 inline constexpr parse_result<char_type const *> scan_context_define(
 	io_reserve_type_t<char_type, ::fast_io::parameter<basic_http_header_buffer<char_type, buffer_size> &>>,
 	http_buffer_parse_context &statetp, char_type const *first1, char_type const *last,
-	::fast_io::parameter<basic_http_header_buffer<char_type> &> t) noexcept
+	::fast_io::parameter<basic_http_header_buffer<char_type, buffer_size> &> t) noexcept
 {
 	return ::fast_io::details::http_header_scan_context_define_impl(statetp.state, first1, last, t.reference);
 }
 
 template <::std::integral char_type, ::std::size_t buffer_size>
 inline constexpr ::fast_io::freestanding::parse_errc
-scan_context_eof_define(io_reserve_type_t<char_type, ::fast_io::parameter<basic_http_header_buffer<char_type> &>>,
+scan_context_eof_define(io_reserve_type_t<char_type, ::fast_io::parameter<basic_http_header_buffer<char_type, buffer_size> &>>,
 						http_buffer_parse_context,
 						::fast_io::parameter<basic_http_header_buffer<char_type, buffer_size> &>) noexcept
 {

@@ -9,6 +9,12 @@
     using ::fast_io::ed25519;
     using ::fast_io::sha256_context;
     using ::fast_io::sha512_context;
+    using ::fast_io::sha3_224_context;
+    using ::fast_io::sha3_256_context;
+    using ::fast_io::sha3_384_context;
+    using ::fast_io::sha3_512_context;
+    using ::fast_io::shake128_context;
+    using ::fast_io::shake256_context;
     using ::fast_io::hmac_context;
     using ::fast_io::hmac_once_to_ptr;
     using ::fast_io::chacha20_poly1305_seal_to_ptr;

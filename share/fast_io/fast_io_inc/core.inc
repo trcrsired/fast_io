@@ -1,6 +1,15 @@
 ﻿export namespace fast_io
 {
 using ::fast_io::basic_io_scatter_t;
+using ::fast_io::basic_http_header_buffer;
+using ::fast_io::http_header_buffer;
+using ::fast_io::u8http_header_buffer;
+using ::fast_io::u16http_header_buffer;
+using ::fast_io::u32http_header_buffer;
+using ::fast_io::whttp_header_buffer;
+using ::fast_io::basic_http_line;
+using ::fast_io::basic_http_line_generator;
+using ::fast_io::line_generator;
 using ::fast_io::char_literal_v;
 using ::fast_io::pr_rsv_size;
 using ::fast_io::pr_rsv_to_iterator_unchecked;

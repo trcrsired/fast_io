@@ -56,7 +56,7 @@ inline constexpr void pthread_invoke_from_tuple(Tuple &t, ::std::index_sequence<
 	try
 	{
 		auto &fn{::fast_io::containers::get<0>(t)};
-		fn(::fast_io::containers::get<Is + 1>(t)...);
+		fn(::std::move(::fast_io::containers::get<Is + 1>(t))...);
 	}
 	catch throws(::std::error)
 	{
