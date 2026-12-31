@@ -56,6 +56,25 @@ struct btree_map_node_base
 		return node;
 	}
 
+	constexpr btree_map_node_base *rightmost_node() noexcept
+	{
+		btree_map_node_base *node{this};
+		while (!node->leaf)
+		{
+			node = node->children[node->size];
+		}
+		return node;
+	}
+	constexpr btree_map_node_base const *rightmost_node() const noexcept
+	{
+		btree_map_node_base const *node{this};
+		while (!node->leaf)
+		{
+			node = node->children[node->size];
+		}
+		return node;
+	}
+
 	constexpr btree_map_node_base *next(::std::size_t &pos) noexcept
 	{
 		btree_map_node_base *node{this};
@@ -371,6 +390,7 @@ public:
 
 		node_pointer node_{};
 		size_type pos_{};
+		node_pointer end_node_{};
 
 		friend basic_btree_map;
 
@@ -382,13 +402,14 @@ public:
 		using pointer = ::std::conditional_t<is_const, entry_type const *, entry_type *>;
 
 		constexpr basic_iterator() noexcept = default;
-		constexpr basic_iterator(node_pointer node, size_type pos) noexcept : node_{node}, pos_{pos}
+		constexpr basic_iterator(node_pointer node, size_type pos, node_pointer end_node = nullptr) noexcept
+			: node_{node}, pos_{pos}, end_node_{end_node}
 		{
 		}
 		template <bool other_const>
 			requires(is_const && !other_const)
 		constexpr basic_iterator(basic_iterator<other_const> const &other) noexcept
-			: node_{other.node_}, pos_{other.pos_}
+			: node_{other.node_}, pos_{other.pos_}, end_node_{other.end_node_}
 		{
 		}
 
@@ -407,7 +428,12 @@ public:
 			{
 				return *this;
 			}
+			node_pointer old_node{node_};
 			node_ = static_cast<node_pointer>(node_->next(pos_));
+			if (node_ == nullptr)
+			{
+				end_node_ = old_node;
+			}
 			return *this;
 		}
 
@@ -422,6 +448,11 @@ public:
 		{
 			if (node_ == nullptr)
 			{
+				if (end_node_ != nullptr)
+				{
+					node_ = end_node_;
+					pos_ = end_node_->size - 1u;
+				}
 				return *this;
 			}
 			node_ = static_cast<node_pointer>(node_->prev(pos_));
@@ -776,6 +807,14 @@ private:
 	{
 		return node == nullptr ? nullptr : static_cast<node_type const *>(node->leftmost_node());
 	}
+	static inline constexpr node_type *rightmost_node(node_type *node) noexcept
+	{
+		return node == nullptr ? nullptr : static_cast<node_type *>(node->rightmost_node());
+	}
+	static inline constexpr node_type const *rightmost_node(node_type const *node) noexcept
+	{
+		return node == nullptr ? nullptr : static_cast<node_type const *>(node->rightmost_node());
+	}
 
 public:
 	constexpr basic_btree_map() noexcept = default;
@@ -867,15 +906,15 @@ public:
 	}
 	inline constexpr iterator end() noexcept
 	{
-		return iterator{};
+		return iterator{nullptr, 0, rightmost_node(root_)};
 	}
 	inline constexpr const_iterator end() const noexcept
 	{
-		return const_iterator{};
+		return const_iterator{nullptr, 0, rightmost_node(root_)};
 	}
 	inline constexpr const_iterator cend() const noexcept
 	{
-		return const_iterator{};
+		return const_iterator{nullptr, 0, rightmost_node(root_)};
 	}
 	[[nodiscard]] inline constexpr bool is_not_found(const_iterator it) const noexcept
 	{
