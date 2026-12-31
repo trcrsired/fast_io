@@ -454,8 +454,8 @@ private:
 		while (node != nullptr)
 		{
 			parent = node;
-			auto *typed{static_cast<node_type *>(node)};
-			if (compare_key(typed->entry().first, key) <= 0)
+			auto const &existing{static_cast<node_type *>(node)->entry().first};
+			if (!(key < existing)) [[likely]]
 			{
 				left_child = false;
 				node = node->right;
@@ -466,8 +466,7 @@ private:
 				node = node->left;
 			}
 		}
-		bool const is_new_rightmost{rightmost_ == nullptr ||
-			compare_key(static_cast<node_type const *>(rightmost_)->entry().first, key) <= 0};
+		bool const is_new_rightmost{parent == nullptr || (parent == rightmost_ && !left_child)};
 		node_type *new_node{create_node(::std::forward<K>(key), ::std::forward<V>(value))};
 		new_node->parent = parent;
 		if (parent == nullptr)

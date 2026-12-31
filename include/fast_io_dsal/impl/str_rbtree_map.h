@@ -113,9 +113,7 @@ private:
 				node = node->left;
 			}
 		}
-		bool const becomes_rightmost{rightmost_ == nullptr ||
-			::fast_io::containers::details::str_rbtree_compare_strings<char_type>(
-				static_cast<node_type const *>(rightmost_)->key.key(), key) < 0};
+		bool const becomes_rightmost{parent == nullptr || (parent == rightmost_ && !left_child)};
 		node_type *new_node{create_node(key, ::std::forward<Args>(args)...)};
 		new_node->parent = parent;
 		if (parent == nullptr)
