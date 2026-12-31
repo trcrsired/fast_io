@@ -1,29 +1,8 @@
 #pragma once
 
-#if !defined(__cplusplus)
-#error "You must be using a C++ compiler"
-#endif
-
-#include <version>
-#include <type_traits>
-#include <concepts>
-#include <limits>
-#include <cstdint>
-#include <cstddef>
-#include <new>
-#include <memory>
-#include <initializer_list>
-#include <bit>
-#include <compare>
-#include <ranges>
-#include <utility>
-#include <iterator>
 #include "impl/misc/push_macros.h"
 #include "impl/misc/push_warnings.h"
-#include "../fast_io_core.h"
-
-#include "impl/freestanding.h"
-#include "impl/common.h"
+#include "impl/container_prelude.h"
 #include "impl/btree_map.h"
 #include "impl/ranked_btree_multimap.h"
 
