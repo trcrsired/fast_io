@@ -1,5 +1,5 @@
 #include <ranges>
-#include <fast_io_dsal/rbtree_map.h>
+#include <fast_io_dsal/str_rbtree_map.h>
 #include <fast_io.h>
 #include <fast_io_driver/timer.h>
 #include "gentest.h"
@@ -8,12 +8,12 @@ int main()
 {
 	auto vec{::gentest()};
 	::fast_io::timer t(u8"str_rbtree_map");
-	::fast_io::rbtree_map<::fast_io::string, ::std::size_t> bmap;
+	::fast_io::str_rbtree_map<::std::size_t> bmap;
 	{
 		::fast_io::timer t(u8"insert");
 		for (::std::size_t i{}; i != vec.size(); ++i)
 		{
-			bmap.insert(vec[i], i);
+			bmap.insert_key(::fast_io::string_view(::std::from_range, vec[i]), i);
 		}
 	}
 	{
@@ -22,7 +22,7 @@ int main()
 			::fast_io::timer t(u8"contains");
 			for (auto const &e : vec)
 			{
-				count += static_cast<::std::size_t>(bmap.contains(e));
+				count += static_cast<::std::size_t>(bmap.contains(::fast_io::string_view(::std::from_range, e)));
 			}
 		}
 		::fast_io::io::perrln("count=", count);
@@ -34,8 +34,8 @@ int main()
 			::fast_io::timer t(u8"iteration");
 			for (auto const &e : bmap)
 			{
-				total_size += e.first.size();
-				total_mapped += e.second;
+				total_size += e.key().size();
+				total_mapped += e.mapped();
 			}
 		}
 		::fast_io::io::perrln("total_size=", total_size, " total_mapped=", total_mapped);
@@ -47,8 +47,8 @@ int main()
 			::fast_io::timer t(u8"reverse iteration");
 			for (auto const &e : ::std::ranges::reverse_view(bmap))
 			{
-				total_size += e.first.size();
-				total_mapped += e.second;
+				total_size += e.key().size();
+				total_mapped += e.mapped();
 			}
 		}
 		::fast_io::io::perrln("total_size=", total_size, " total_mapped=", total_mapped);

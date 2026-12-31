@@ -1,0 +1,280 @@
+#pragma once
+
+#include "rbtree_node.h"
+#include "associative_string.h"
+
+namespace fast_io::containers::details
+{
+
+template <typename iteratortype>
+struct str_rbtree_equal_range_result
+{
+	iteratortype first;
+	iteratortype second;
+};
+
+template <::std::integral chtype, typename mappedtype>
+struct str_rbtree_map_iterator_proxy
+{
+	using char_type = chtype;
+	using mapped_type = mappedtype;
+	::fast_io::details::associative_string<char_type> const *key_{};
+	mapped_type *mapped_{};
+
+	constexpr ::fast_io::containers::basic_cstring_view<char_type> key() const noexcept
+	{
+		return key_->strvw();
+	}
+	constexpr mapped_type &mapped() const noexcept
+	{
+		return *mapped_;
+	}
+	constexpr str_rbtree_map_iterator_proxy const *operator->() const noexcept
+	{
+		return this;
+	}
+};
+
+template <::std::integral chtype, typename mappedtype>
+inline constexpr bool operator==(str_rbtree_map_iterator_proxy<chtype, mappedtype> const &a,
+								 str_rbtree_map_iterator_proxy<chtype, mappedtype> const &b) noexcept
+{
+	return a.key() == b.key() && a.mapped() == b.mapped();
+}
+
+template <::std::integral chtype, typename mappedtype>
+inline constexpr bool operator!=(str_rbtree_map_iterator_proxy<chtype, mappedtype> const &a,
+								 str_rbtree_map_iterator_proxy<chtype, mappedtype> const &b) noexcept
+{
+	return !(a == b);
+}
+
+template <typename nodetype>
+class str_rbtree_map_iterator
+{
+public:
+	using node_type = nodetype;
+	using char_type = typename nodetype::char_type;
+	using mapped_type = typename nodetype::mapped_type;
+	using value_type = str_rbtree_map_iterator_proxy<char_type, mapped_type>;
+	using iterator_tag = ::std::bidirectional_iterator_tag;
+	using difference_type = ::std::ptrdiff_t;
+
+	::fast_io::containers::details::rbtree_node_base const *node{};
+	::fast_io::containers::details::rbtree_node_base const *rightmost{};
+
+	constexpr str_rbtree_map_iterator &operator++() noexcept
+	{
+		node = ::fast_io::containers::details::rbtree_next(node);
+		return *this;
+	}
+	constexpr str_rbtree_map_iterator operator++(int) noexcept
+	{
+		auto tmp{*this};
+		++*this;
+		return tmp;
+	}
+	constexpr str_rbtree_map_iterator &operator--() noexcept
+	{
+		if (node == nullptr)
+		{
+			node = rightmost;
+			return *this;
+		}
+		node = ::fast_io::containers::details::rbtree_prev(node);
+		return *this;
+	}
+	constexpr str_rbtree_map_iterator operator--(int) noexcept
+	{
+		auto tmp{*this};
+		--*this;
+		return tmp;
+	}
+	constexpr value_type operator*() const noexcept
+	{
+		auto const *typed{static_cast<node_type const *>(node)};
+		return {__builtin_addressof(typed->key),
+				const_cast<node_type *>(typed)->mapped_ptr()};
+	}
+	constexpr value_type operator->() const noexcept
+	{
+		return **this;
+	}
+};
+
+template <typename nodetype>
+inline constexpr bool operator==(str_rbtree_map_iterator<nodetype> const &a,
+								 str_rbtree_map_iterator<nodetype> const &b) noexcept
+{
+	return a.node == b.node;
+}
+
+template <typename nodetype>
+inline constexpr bool operator!=(str_rbtree_map_iterator<nodetype> const &a,
+								 str_rbtree_map_iterator<nodetype> const &b) noexcept
+{
+	return a.node != b.node;
+}
+
+template <::std::integral char_type>
+inline constexpr int str_rbtree_compare_strings(::fast_io::containers::basic_string_view<char_type> a,
+												 ::fast_io::containers::basic_string_view<char_type> b) noexcept
+{
+	auto const cmp{a <=> b};
+	if (cmp < 0)
+	{
+		return -1;
+	}
+	if (cmp > 0)
+	{
+		return 1;
+	}
+	return 0;
+}
+
+template <typename nodetype>
+inline constexpr int str_rbtree_compare_node_key(nodetype const *node,
+												 ::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	using char_type = typename nodetype::char_type;
+	return ::fast_io::containers::details::str_rbtree_compare_strings<char_type>(
+		::fast_io::containers::basic_string_view<char_type>{node->key.ptr, node->key.n}, key);
+}
+
+template <typename nodetype>
+inline constexpr nodetype *str_rbtree_find_node(::fast_io::containers::details::rbtree_node_base *node,
+												::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	while (node != nullptr)
+	{
+		auto *typed{static_cast<nodetype *>(node)};
+		int const cmp{str_rbtree_compare_node_key(typed, key)};
+		if (cmp < 0)
+		{
+			node = node->right;
+		}
+		else if (cmp > 0)
+		{
+			node = node->left;
+		}
+		else
+		{
+			return typed;
+		}
+	}
+	return nullptr;
+}
+
+template <typename nodetype>
+inline constexpr nodetype const *str_rbtree_find_node(::fast_io::containers::details::rbtree_node_base const *node,
+													  ::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	while (node != nullptr)
+	{
+		auto const *typed{static_cast<nodetype const *>(node)};
+		int const cmp{str_rbtree_compare_node_key(typed, key)};
+		if (cmp < 0)
+		{
+			node = node->right;
+		}
+		else if (cmp > 0)
+		{
+			node = node->left;
+		}
+		else
+		{
+			return typed;
+		}
+	}
+	return nullptr;
+}
+
+template <typename nodetype>
+inline constexpr ::fast_io::containers::details::rbtree_node_base *str_rbtree_lower_bound_node(
+	::fast_io::containers::details::rbtree_node_base *node,
+	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	::fast_io::containers::details::rbtree_node_base *result{};
+	while (node != nullptr)
+	{
+		auto *typed{static_cast<nodetype *>(node)};
+		if (str_rbtree_compare_node_key(typed, key) < 0)
+		{
+			node = node->right;
+		}
+		else
+		{
+			result = node;
+			node = node->left;
+		}
+	}
+	return result;
+}
+
+template <typename nodetype>
+inline constexpr ::fast_io::containers::details::rbtree_node_base *str_rbtree_upper_bound_node(
+	::fast_io::containers::details::rbtree_node_base *node,
+	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	::fast_io::containers::details::rbtree_node_base *result{};
+	while (node != nullptr)
+	{
+		auto *typed{static_cast<nodetype *>(node)};
+		if (str_rbtree_compare_node_key(typed, key) <= 0)
+		{
+			node = node->right;
+		}
+		else
+		{
+			result = node;
+			node = node->left;
+		}
+	}
+	return result;
+}
+
+template <typename nodetype>
+inline constexpr ::fast_io::containers::details::rbtree_node_base const *str_rbtree_lower_bound_node(
+	::fast_io::containers::details::rbtree_node_base const *node,
+	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	::fast_io::containers::details::rbtree_node_base const *result{};
+	while (node != nullptr)
+	{
+		auto const *typed{static_cast<nodetype const *>(node)};
+		if (str_rbtree_compare_node_key(typed, key) < 0)
+		{
+			node = node->right;
+		}
+		else
+		{
+			result = node;
+			node = node->left;
+		}
+	}
+	return result;
+}
+
+template <typename nodetype>
+inline constexpr ::fast_io::containers::details::rbtree_node_base const *str_rbtree_upper_bound_node(
+	::fast_io::containers::details::rbtree_node_base const *node,
+	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+{
+	::fast_io::containers::details::rbtree_node_base const *result{};
+	while (node != nullptr)
+	{
+		auto const *typed{static_cast<nodetype const *>(node)};
+		if (str_rbtree_compare_node_key(typed, key) <= 0)
+		{
+			node = node->right;
+		}
+		else
+		{
+			result = node;
+			node = node->left;
+		}
+	}
+	return result;
+}
+
+} // namespace fast_io::containers::details
