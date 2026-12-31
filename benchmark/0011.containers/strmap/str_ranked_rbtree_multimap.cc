@@ -1,5 +1,5 @@
 #include <ranges>
-#include <fast_io_dsal/str_ranked_btree_multimap.h>
+#include <fast_io_dsal/ranked_rbtree_multimap.h>
 #include <fast_io.h>
 #include <fast_io_driver/timer.h>
 #include "gentest.h"
@@ -7,13 +7,13 @@
 int main()
 {
 	auto vec{::gentest()};
-	::fast_io::timer t(u8"str_ranked_btree_multimap");
-	::fast_io::str_ranked_btree_multimap<::std::size_t> bmap;
+	::fast_io::timer t(u8"str_ranked_rbtree_multimap");
+	::fast_io::ranked_rbtree_multimap<::fast_io::string, ::std::size_t> bmap;
 	{
-		::fast_io::timer t(u8"insert_key");
+		::fast_io::timer t(u8"insert");
 		for (::std::size_t i{}; i != vec.size(); ++i)
 		{
-			bmap.insert_key(::fast_io::string_view(::std::from_range, vec[i]), i);
+			bmap.insert(vec[i], i);
 		}
 	}
 	{
@@ -22,7 +22,7 @@ int main()
 			::fast_io::timer t(u8"contains");
 			for (auto const &e : vec)
 			{
-				count += static_cast<::std::size_t>(bmap.contains(::fast_io::string_view(::std::from_range, e)));
+				count += static_cast<::std::size_t>(bmap.contains(e));
 			}
 		}
 		::fast_io::io::perrln("count=", count);
@@ -34,8 +34,8 @@ int main()
 			::fast_io::timer t(u8"iteration");
 			for (auto const &e : bmap)
 			{
-				total_size += e.key().size();
-				total_mapped += e.mapped();
+				total_size += e.first.size();
+				total_mapped += e.second;
 			}
 		}
 		::fast_io::io::perrln("total_size=", total_size, " total_mapped=", total_mapped);
@@ -47,8 +47,8 @@ int main()
 			::fast_io::timer t(u8"reverse iteration");
 			for (auto const &e : ::std::ranges::reverse_view(bmap))
 			{
-				total_size += e.key().size();
-				total_mapped += e.mapped();
+				total_size += e.first.size();
+				total_mapped += e.second;
 			}
 		}
 		::fast_io::io::perrln("total_size=", total_size, " total_mapped=", total_mapped);
@@ -59,7 +59,7 @@ int main()
 			::fast_io::timer t(u8"nth_element");
 			for (::std::size_t i{}; i != bmap.size(); ++i)
 			{
-				total_mapped += bmap.nth_element(i)->mapped();
+				total_mapped += bmap.nth_element(i)->second;
 			}
 		}
 		::fast_io::io::perrln("total_mapped=", total_mapped);

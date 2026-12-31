@@ -26,6 +26,24 @@ int main()
 	{
 		::fast_io::fast_terminate();
 	}
+	{
+		auto back{map.end()};
+		--back;
+		if (back == map.end() || back->first != n - 1)
+		{
+			::fast_io::fast_terminate();
+		}
+		::std::size_t reverse_count{};
+		for (auto const &e : ::std::ranges::reverse_view(map))
+		{
+			(void)e;
+			++reverse_count;
+		}
+		if (reverse_count != map.size())
+		{
+			::fast_io::fast_terminate();
+		}
+	}
 	// Node addresses must remain stable across insertions, rotations and erasures.
 	auto *first_node{&map.find(101)->second};
 	for (int i{n}; i != n + 1000; ++i)
