@@ -247,7 +247,7 @@ inline constexpr void str_btree_map_values_insert_at(T *values, ::std::size_t po
 template <typename T>
 inline constexpr void str_btree_map_values_erase_at(T *values, ::std::size_t pos, ::std::size_t n) noexcept
 {
-	::std::move(values + (pos + 1u), values + n, values + pos);
+	::fast_io::algorithms::move_iters(values + (pos + 1u), values + n, values + pos);
 	::std::destroy_at(values + (n - 1u));
 }
 
