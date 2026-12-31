@@ -13,6 +13,9 @@
 	  !defined(_LIBCPP_FREESTANDING)) ||                                             \
 	 defined(FAST_IO_ENABLE_HOSTED_FEATURES))
 
+// String-keyed ordered containers always compare keys lexicographically via
+// basic_string_view comparison; no custom comparator parameter is supported.
+
 namespace fast_io
 {
 

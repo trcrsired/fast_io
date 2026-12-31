@@ -14,23 +14,23 @@
 namespace fast_io
 {
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator, ::std::size_t keys_number = 16u>
-using basic_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Alloc, keys_number>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator, ::std::size_t keys_number = 16u>
+using basic_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Compare, Alloc, keys_number>;
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator>
-using ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Compare, Alloc>;
 
-using zu_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<::std::size_t, ::fast_io::native_global_allocator>;
+using zu_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<::std::size_t, ::fast_io::algorithms::compare_three_way, ::fast_io::native_global_allocator>;
 
 namespace tlc
 {
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
-using basic_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Alloc, keys_number>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
+using basic_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Compare, Alloc, keys_number>;
 
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
-using ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<K, Compare, Alloc>;
 
-using zu_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<::std::size_t, ::fast_io::native_thread_local_allocator>;
+using zu_ranked_btree_set = ::fast_io::containers::basic_ranked_btree_set<::std::size_t, ::fast_io::algorithms::compare_three_way, ::fast_io::native_thread_local_allocator>;
 } // namespace tlc
 
 } // namespace fast_io

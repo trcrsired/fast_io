@@ -173,8 +173,6 @@ namespace fast_io::algorithms
 // swapping for arrays, then the move-based exchange. Rvalues are rejected for
 // the move-based branch, as in `std::ranges::swap`.
 template<typename T, typename U>
-  requires (::fast_io::details::algorithms::swap_kind_v<T, U> !=
-            ::fast_io::details::algorithms::swap_kind::none)
 inline constexpr void swap(T &&a, U &&b)
   FAST_IO_HERBCEPTIONS_THROWS_IF(
     !::fast_io::details::algorithms::swap_nothrow<T, U>())
@@ -183,6 +181,8 @@ inline constexpr void swap(T &&a, U &&b)
     swap_define, a, b);
   constexpr ::fast_io::details::algorithms::swap_kind kind{
     ::fast_io::details::algorithms::swap_kind_v<T, U>};
+  static_assert(kind != ::fast_io::details::algorithms::swap_kind::none,
+				"fast_io::algorithms::swap requires swappable arguments");
   if constexpr (kind == ::fast_io::details::algorithms::swap_kind::adl)
   {
     ::fast_io::details::algorithms::swap_adl::adl_swap(

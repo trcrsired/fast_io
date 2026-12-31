@@ -47,7 +47,9 @@ inline constexpr bool operator!=(::fast_io::containers::basic_string_view<chtype
 }
 
 template <typename allocator_type, ::std::integral char_type>
-inline constexpr ::fast_io::details::associative_string<char_type> create_associative_string(char_type const *p, ::std::size_t n)
+inline constexpr ::fast_io::details::associative_string<char_type> create_associative_string(
+	::fast_io::containers::details::container_handle_type<allocator_type> allochdl,
+	char_type const *p, ::std::size_t n)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 {
 	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<allocator_type, char_type>;
@@ -56,17 +58,20 @@ inline constexpr ::fast_io::details::associative_string<char_type> create_associ
 		::fast_io::containers::details::violation_report_if_value_too_large<typed_allocator_type::throws_on_overflow>();
 	}
 	::std::size_t const np1{static_cast<::std::size_t>(n + 1u)};
-	char_type *newp{typed_allocator_type::allocate(np1)};
+	char_type *newp{::fast_io::containers::details::container_allocate<typed_allocator_type, char_type>(allochdl, np1)};
 	*::fast_io::algorithms::non_overlapped_copy_n_iters(p, n, newp) = 0;
 	return {newp, n};
 }
 
 template <typename allocator_type, ::std::integral char_type>
-inline constexpr void deallocate_associative_string(void const *p, ::std::size_t n) noexcept
+inline constexpr void deallocate_associative_string(
+	::fast_io::containers::details::container_handle_type<allocator_type> allochdl,
+	void const *p, ::std::size_t n) noexcept
 {
 	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<allocator_type, char_type>;
 	::std::size_t const np1{static_cast<::std::size_t>(n + 1u)};
-	typed_allocator_type::deallocate_n(static_cast<char_type *>(const_cast<void *>(p)), np1);
+	::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(
+		allochdl, static_cast<char_type *>(const_cast<void *>(p)), np1);
 }
 
 } // namespace fast_io::details

@@ -21,6 +21,8 @@ public:
 	using string_view_type = ::fast_io::containers::basic_string_view<char_type>;
 	using cstring_view_type = ::fast_io::containers::basic_cstring_view<char_type>;
 	using allocator_type = Allocator;
+	using handle_type = typename map_type::handle_type;
+	static inline constexpr bool alloc_with_status{map_type::alloc_with_status};
 	using size_type = ::std::size_t;
 	using difference_type = ::std::ptrdiff_t;
 
@@ -80,8 +82,12 @@ private:
 	map_type map_{};
 
 public:
-	constexpr basic_str_ranked_rbtree_set() noexcept = default;
-	explicit constexpr basic_str_ranked_rbtree_set(allocator_type const &) noexcept
+	constexpr basic_str_ranked_rbtree_set() noexcept
+		requires(!alloc_with_status)
+	= default;
+	explicit constexpr basic_str_ranked_rbtree_set(handle_type hdl) noexcept
+		requires(alloc_with_status)
+		: map_{hdl}
 	{
 	}
 	constexpr basic_str_ranked_rbtree_set(basic_str_ranked_rbtree_set const &) = default;

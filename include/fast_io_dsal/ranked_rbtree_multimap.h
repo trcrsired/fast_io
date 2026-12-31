@@ -14,25 +14,25 @@
 namespace fast_io
 {
 
-template <typename K, typename V, typename Alloc = ::fast_io::native_global_allocator>
-using basic_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Alloc>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using basic_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Compare, Alloc>;
 
-template <typename K, typename V, typename Alloc = ::fast_io::native_global_allocator>
-using ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Alloc>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Compare, Alloc>;
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator>
-using zu_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, ::std::size_t, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using zu_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, ::std::size_t, Compare, Alloc>;
 
 namespace tlc
 {
-template <typename K, typename V, typename Alloc = ::fast_io::native_thread_local_allocator>
-using basic_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Alloc>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using basic_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Compare, Alloc>;
 
-template <typename K, typename V, typename Alloc = ::fast_io::native_thread_local_allocator>
-using ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Alloc>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, V, Compare, Alloc>;
 
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
-using zu_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, ::std::size_t, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using zu_ranked_rbtree_multimap = ::fast_io::containers::basic_ranked_rbtree_multimap<K, ::std::size_t, Compare, Alloc>;
 } // namespace tlc
 
 } // namespace fast_io

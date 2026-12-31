@@ -34,25 +34,25 @@
 namespace fast_io
 {
 
-template <typename K, typename V, typename Alloc = ::fast_io::native_global_allocator, ::std::size_t keys_number = 16u>
-using basic_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Alloc, keys_number>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator, ::std::size_t keys_number = 16u>
+using basic_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Compare, Alloc, keys_number>;
 
-template <typename K, typename V, typename Alloc = ::fast_io::native_global_allocator>
-using btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Alloc>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Compare, Alloc>;
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator>
-using zu_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, ::std::size_t, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using zu_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, ::std::size_t, Compare, Alloc>;
 
 namespace tlc
 {
-template <typename K, typename V, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
-using basic_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Alloc, keys_number>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
+using basic_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Compare, Alloc, keys_number>;
 
-template <typename K, typename V, typename Alloc = ::fast_io::native_thread_local_allocator>
-using btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Alloc>;
+template <typename K, typename V, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using btree_multimap = ::fast_io::containers::basic_btree_multimap<K, V, Compare, Alloc>;
 
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
-using zu_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, ::std::size_t, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using zu_btree_multimap = ::fast_io::containers::basic_btree_multimap<K, ::std::size_t, Compare, Alloc>;
 } // namespace tlc
 
 } // namespace fast_io

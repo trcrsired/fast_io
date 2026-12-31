@@ -3,7 +3,9 @@
 namespace fast_io::containers
 {
 
-template <typename KeyType, typename MappedType, typename Allocator = ::fast_io::native_global_allocator,
+template <typename KeyType, typename MappedType,
+		  typename Compare = ::fast_io::algorithms::compare_three_way,
+		  typename Allocator = ::fast_io::native_global_allocator,
 		  ::std::size_t keys_number = 16u>
 	requires(keys_number >= 4u && (keys_number & 1u) == 0u &&
 			 ::std::is_nothrow_destructible_v<KeyType> &&
@@ -12,7 +14,7 @@ template <typename KeyType, typename MappedType, typename Allocator = ::fast_io:
 			 ::std::is_nothrow_move_constructible_v<MappedType> &&
 			 ::std::is_nothrow_move_assignable_v<KeyType> &&
 			 ::std::is_nothrow_move_assignable_v<MappedType> &&
-			 ::std::three_way_comparable<KeyType>)
+			 ::fast_io::containers::details::valid_container_comparator<Compare, KeyType>)
 class basic_btree_multimap
 {
 public:
@@ -25,59 +27,64 @@ public:
 	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, node_type>;
 
 	using allocator_type = Allocator;
+	using compare_type = Compare;
 	using value_type = entry_type;
 	using size_type = ::std::size_t;
 	using difference_type = ::std::ptrdiff_t;
+	using handle_type = typename typed_allocator_type::handle_type;
+
+	static inline constexpr bool alloc_with_status{typed_allocator_type::has_status};
+	static inline constexpr bool comparator_with_status{::fast_io::containers::details::comparator_has_status<Compare>};
 
 	static inline constexpr ::std::size_t half_keys{keys_number / 2u};
 	static inline constexpr ::std::size_t min_keys{half_keys - 1u};
 
 private:
-	static inline constexpr entry_type &entry(node_type *node, size_type pos) noexcept
+	inline constexpr entry_type &entry(node_type *node, size_type pos) const noexcept
 	{
 		return node->entries()[pos];
 	}
-	static inline constexpr entry_type const &entry(node_type const *node, size_type pos) noexcept
+	inline constexpr entry_type const &entry(node_type const *node, size_type pos) const noexcept
 	{
 		return node->entries()[pos];
 	}
 
-	static inline constexpr void destroy_entry(node_type *node, size_type pos) noexcept
+	inline constexpr void destroy_entry(node_type *node, size_type pos) const noexcept
 	{
 		entry(node, pos).~entry_type();
 	}
 
 	template <typename... Args>
-	static inline constexpr void construct_entry(node_type *node, size_type pos, Args &&...args)
+	inline constexpr void construct_entry(node_type *node, size_type pos, Args &&...args) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_constructible_v<entry_type, Args &&...>)
 	{
 		::new (static_cast<void *>(__builtin_addressof(entry(node, pos))))
 			entry_type(::std::forward<Args>(args)...);
 	}
 
-	static inline constexpr void move_construct_entry(node_type *dst, size_type dpos,
-													  node_type *src, size_type spos)
+	inline constexpr void move_construct_entry(node_type *dst, size_type dpos,
+											   node_type *src, size_type spos) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_move_constructible_v<entry_type>)
 	{
 		construct_entry(dst, dpos, ::std::move(entry(src, spos)));
 	}
 
-	static inline constexpr node_type *allocate_node(bool leaf)
+	inline constexpr node_type *allocate_node(bool leaf) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 	{
-		node_type *node{typed_allocator_type::allocate(1)};
+		node_type *node{::fast_io::containers::details::container_allocate<typed_allocator_type, node_type>(allochdl, 1)};
 		::new (static_cast<void *>(node)) node_type{};
 		node->leaf = leaf;
 		return node;
 	}
 
-	static inline constexpr void deallocate_node(node_type *node) noexcept
+	inline constexpr void deallocate_node(node_type *node) const noexcept
 	{
 		node->~node_type();
-		typed_allocator_type::deallocate_n(node, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, node, 1);
 	}
 
-	static inline constexpr void destroy_subtree(node_type *node) noexcept
+	inline constexpr void destroy_subtree(node_type *node) const noexcept
 	{
 		if (node == nullptr)
 		{
@@ -97,9 +104,35 @@ private:
 		deallocate_node(node);
 	}
 
-	static inline constexpr int compare_key(KeyType const &a, KeyType const &b) noexcept
+	template <typename A, typename B>
+	inline constexpr auto compare_values(A const &a, B const &b) const
 	{
-		auto const result{a <=> b};
+		if constexpr (comparator_with_status)
+		{
+			return comparator_.compare(a, b);
+		}
+		else
+		{
+			return Compare::compare(a, b);
+		}
+	}
+
+	template <typename A, typename B>
+	inline constexpr bool equal_values(A const &a, B const &b) const
+	{
+		if constexpr (comparator_with_status)
+		{
+			return comparator_.equal(a, b);
+		}
+		else
+		{
+			return Compare::equal(a, b);
+		}
+	}
+
+	inline constexpr int compare_key(KeyType const &a, KeyType const &b) const
+	{
+		auto const result{compare_values(a, b)};
 		if (result < 0)
 		{
 			return -1;
@@ -111,8 +144,8 @@ private:
 		return 0;
 	}
 
-	static inline constexpr size_type lower_bound_pos(node_type const *node, KeyType const &key,
-													  bool &found) noexcept
+	inline constexpr size_type lower_bound_pos(node_type const *node, KeyType const &key,
+											   bool &found) const
 	{
 		size_type lo{};
 		size_type hi{node->size};
@@ -129,11 +162,11 @@ private:
 				hi = mid;
 			}
 		}
-		found = lo < node->size && compare_key(entry(node, lo).first, key) == 0;
+		found = lo < node->size && equal_values(entry(node, lo).first, key);
 		return lo;
 	}
 
-	static inline constexpr size_type lower_bound_ge_pos(node_type const *node, KeyType const &key) noexcept
+	inline constexpr size_type lower_bound_ge_pos(node_type const *node, KeyType const &key) const
 	{
 		size_type lo{};
 		size_type hi{node->size};
@@ -152,7 +185,7 @@ private:
 		return lo;
 	}
 
-	static inline constexpr size_type upper_bound_pos(node_type const *node, KeyType const &key) noexcept
+	inline constexpr size_type upper_bound_pos(node_type const *node, KeyType const &key) const
 	{
 		size_type lo{};
 		size_type hi{node->size};
@@ -171,7 +204,7 @@ private:
 		return lo;
 	}
 
-	static inline constexpr void set_child_links(node_type *node) noexcept
+	inline constexpr void set_child_links(node_type *node) const noexcept
 	{
 		if (node != nullptr)
 		{
@@ -281,8 +314,24 @@ public:
 private:
 	node_type *root_{};
 	size_type size_{};
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	handle_type allochdl{};
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	compare_type comparator_{};
 
-	static inline constexpr void shift_entries_right(node_type *node, size_type pos)
+	inline constexpr void shift_entries_right(node_type *node, size_type pos) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_move_constructible_v<entry_type>)
 	{
 		for (size_type i{node->size}; i > pos; --i)
@@ -293,7 +342,7 @@ private:
 		++node->size;
 	}
 
-	static inline constexpr void shift_entries_left_after_destroy(node_type *node, size_type pos)
+	inline constexpr void shift_entries_left_after_destroy(node_type *node, size_type pos) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_move_constructible_v<entry_type>)
 	{
 		for (size_type i{pos}; i + 1u < node->size; ++i)
@@ -304,30 +353,30 @@ private:
 		--node->size;
 	}
 
-	static inline constexpr void erase_entry_at(node_type *node, size_type pos)
+	inline constexpr void erase_entry_at(node_type *node, size_type pos) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_move_constructible_v<entry_type>)
 	{
 		destroy_entry(node, pos);
 		shift_entries_left_after_destroy(node, pos);
 	}
 
-	static inline constexpr void insert_entry_at(node_type *node, size_type pos, KeyType const &key,
-												 MappedType const &value)
+	inline constexpr void insert_entry_at(node_type *node, size_type pos, KeyType const &key,
+										  MappedType const &value) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_copy_constructible_v<entry_type>)
 	{
 		shift_entries_right(node, pos);
 		construct_entry(node, pos, key, value);
 	}
 
-	static inline constexpr void insert_entry_at(node_type *node, size_type pos, KeyType &&key,
-												 MappedType &&value)
+	inline constexpr void insert_entry_at(node_type *node, size_type pos, KeyType &&key,
+										  MappedType &&value) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(!::std::is_nothrow_move_constructible_v<entry_type>)
 	{
 		shift_entries_right(node, pos);
 		construct_entry(node, pos, ::std::move(key), ::std::move(value));
 	}
 
-	static inline constexpr void split_child(node_type *parent, size_type child_index)
+	inline constexpr void split_child(node_type *parent, size_type child_index) const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_move_constructible_v<entry_type>)
 	{
@@ -431,7 +480,7 @@ private:
 		}
 	}
 
-	static inline constexpr void borrow_from_left(node_type *node) noexcept
+	inline constexpr void borrow_from_left(node_type *node) const noexcept
 	{
 		// This helper is only called with noexcept move operations in practice;
 		// declared noexcept to keep erase simple. Constraint requires move assignment.
@@ -462,7 +511,7 @@ private:
 		}
 	}
 
-	static inline constexpr void borrow_from_right(node_type *node) noexcept
+	inline constexpr void borrow_from_right(node_type *node) const noexcept
 	{
 		node_type *parent{static_cast<node_type *>(node->parent)};
 		size_type const idx{node->parent_pos};
@@ -488,7 +537,7 @@ private:
 		}
 	}
 
-	static inline constexpr void merge_children(node_type *parent, size_type left_index) noexcept
+	inline constexpr void merge_children(node_type *parent, size_type left_index) const noexcept
 	{
 		node_type *left{static_cast<node_type *>(parent->children[left_index])};
 		node_type *right{static_cast<node_type *>(parent->children[left_index + 1u])};
@@ -587,26 +636,40 @@ private:
 		return pred;
 	}
 
-	static inline constexpr node_type *leftmost_node(node_type *node) noexcept
+	inline constexpr node_type *leftmost_node(node_type *node) const noexcept
 	{
 		return node == nullptr ? nullptr : static_cast<node_type *>(node->leftmost_node());
 	}
-	static inline constexpr node_type const *leftmost_node(node_type const *node) noexcept
+	inline constexpr node_type const *leftmost_node(node_type const *node) const noexcept
 	{
 		return node == nullptr ? nullptr : static_cast<node_type const *>(node->leftmost_node());
 	}
-	static inline constexpr node_type *rightmost_node(node_type *node) noexcept
+	inline constexpr node_type *rightmost_node(node_type *node) const noexcept
 	{
 		return node == nullptr ? nullptr : static_cast<node_type *>(node->rightmost_node());
 	}
-	static inline constexpr node_type const *rightmost_node(node_type const *node) noexcept
+	inline constexpr node_type const *rightmost_node(node_type const *node) const noexcept
 	{
 		return node == nullptr ? nullptr : static_cast<node_type const *>(node->rightmost_node());
 	}
 
 public:
-	constexpr basic_btree_multimap() noexcept = default;
-	explicit constexpr basic_btree_multimap(allocator_type const &) noexcept
+	constexpr basic_btree_multimap() noexcept
+		requires(!alloc_with_status && !comparator_with_status)
+	= default;
+	explicit constexpr basic_btree_multimap(handle_type hdl) noexcept
+		requires(alloc_with_status && !comparator_with_status)
+		: allochdl{hdl}
+	{
+	}
+	explicit constexpr basic_btree_multimap(compare_type cmp) noexcept
+		requires(!alloc_with_status && comparator_with_status)
+		: comparator_{cmp}
+	{
+	}
+	explicit constexpr basic_btree_multimap(handle_type hdl, compare_type cmp) noexcept
+		requires(alloc_with_status && comparator_with_status)
+		: allochdl{hdl}, comparator_{cmp}
 	{
 	}
 
@@ -614,6 +677,7 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_copy_constructible_v<entry_type> ||
 									   !::std::is_nothrow_move_constructible_v<entry_type>)
+		: allochdl{other.allochdl}, comparator_{other.comparator_}
 	{
 		for (auto const &item : other)
 		{
@@ -622,7 +686,8 @@ public:
 	}
 
 	inline constexpr basic_btree_multimap(basic_btree_multimap &&other) noexcept
-		: root_{other.root_}, size_{other.size_}
+		: root_{other.root_}, size_{other.size_},
+		  allochdl{other.allochdl}, comparator_{other.comparator_}
 	{
 		other.root_ = nullptr;
 		other.size_ = 0;
@@ -636,6 +701,8 @@ public:
 		if (this != __builtin_addressof(other))
 		{
 			clear();
+			allochdl = other.allochdl;
+			comparator_ = other.comparator_;
 			for (auto const &item : other)
 			{
 				insert_multi(item.first, item.second);
@@ -651,6 +718,8 @@ public:
 			clear();
 			root_ = other.root_;
 			size_ = other.size_;
+			allochdl = other.allochdl;
+			comparator_ = other.comparator_;
 			other.root_ = nullptr;
 			other.size_ = 0;
 		}
@@ -709,7 +778,7 @@ public:
 		return it.node_ == nullptr;
 	}
 
-	inline constexpr iterator lower_bound(KeyType const &key) noexcept
+	inline constexpr iterator lower_bound(KeyType const &key)
 	{
 		node_type *node{root_};
 		node_type *result_node{nullptr};
@@ -730,7 +799,7 @@ public:
 		}
 		return result_node == nullptr ? iterator{} : iterator{result_node, result_pos};
 	}
-	inline constexpr const_iterator lower_bound(KeyType const &key) const noexcept
+	inline constexpr const_iterator lower_bound(KeyType const &key) const
 	{
 		node_type const *node{root_};
 		node_type const *result_node{nullptr};
@@ -752,7 +821,7 @@ public:
 		return result_node == nullptr ? const_iterator{} : const_iterator{result_node, result_pos};
 	}
 
-	inline constexpr iterator upper_bound(KeyType const &key) noexcept
+	inline constexpr iterator upper_bound(KeyType const &key)
 	{
 		node_type *node{root_};
 		node_type *result_node{nullptr};
@@ -773,7 +842,7 @@ public:
 		}
 		return result_node == nullptr ? iterator{} : iterator{result_node, result_pos};
 	}
-	inline constexpr const_iterator upper_bound(KeyType const &key) const noexcept
+	inline constexpr const_iterator upper_bound(KeyType const &key) const
 	{
 		node_type const *node{root_};
 		node_type const *result_node{nullptr};
@@ -795,44 +864,44 @@ public:
 		return result_node == nullptr ? const_iterator{} : const_iterator{result_node, result_pos};
 	}
 
-	inline constexpr iterator find(KeyType const &key) noexcept
+	inline constexpr iterator find(KeyType const &key)
 	{
 		iterator it{lower_bound(key)};
-		if (it.node_ != nullptr && compare_key(it->first, key) == 0)
+		if (it.node_ != nullptr && equal_values(it->first, key))
 		{
 			return it;
 		}
 		return iterator{};
 	}
-	inline constexpr const_iterator find(KeyType const &key) const noexcept
+	inline constexpr const_iterator find(KeyType const &key) const
 	{
 		const_iterator it{lower_bound(key)};
-		if (it.node_ != nullptr && compare_key(it->first, key) == 0)
+		if (it.node_ != nullptr && equal_values(it->first, key))
 		{
 			return it;
 		}
 		return const_iterator{};
 	}
-	inline constexpr bool contains(KeyType const &key) const noexcept
+	inline constexpr bool contains(KeyType const &key) const
 	{
 		return find(key) != end();
 	}
-	inline constexpr size_type count(KeyType const &key) const noexcept
+	inline constexpr size_type count(KeyType const &key) const
 	{
 		size_type result{};
 		auto it{lower_bound(key)};
-		while (it.node_ != nullptr && compare_key(it->first, key) == 0)
+		while (it.node_ != nullptr && equal_values(it->first, key))
 		{
 			++result;
 			++it;
 		}
 		return result;
 	}
-	inline constexpr ::std::pair<iterator, iterator> equal_range(KeyType const &key) noexcept
+	inline constexpr ::std::pair<iterator, iterator> equal_range(KeyType const &key)
 	{
 		return {lower_bound(key), upper_bound(key)};
 	}
-	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const noexcept
+	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const
 	{
 		return {lower_bound(key), upper_bound(key)};
 	}
@@ -873,7 +942,7 @@ public:
 		return insert_multi(::std::move(key), ::std::move(value));
 	}
 
-	inline constexpr iterator erase(const_iterator pos) noexcept
+	inline constexpr iterator erase(const_iterator pos)
 	{
 		if (pos.node_ == nullptr)
 		{
@@ -892,7 +961,7 @@ public:
 			}
 			KeyType const erased_key{pos->first};
 			KeyType const next_key{next->first};
-			bool const same_key{compare_key(erased_key, next_key) == 0};
+			bool const same_key{equal_values(erased_key, next_key)};
 			size_type ordinal{};
 			if (same_key)
 			{
@@ -924,13 +993,13 @@ public:
 		return end();
 	}
 
-	inline constexpr size_type erase_key(KeyType const &key) noexcept
+	inline constexpr size_type erase_key(KeyType const &key)
 	{
 		size_type erased{};
 		for (;;)
 		{
 			auto it{lower_bound(key)};
-			if (it.node_ == nullptr || compare_key(it->first, key) != 0)
+			if (it.node_ == nullptr || !equal_values(it->first, key))
 			{
 				break;
 			}
@@ -950,7 +1019,21 @@ public:
 		size_ = other.size_;
 		other.root_ = root;
 		other.size_ = sz;
+
+		auto const hdl{allochdl};
+		allochdl = other.allochdl;
+		other.allochdl = hdl;
+		auto const cmp{comparator_};
+		comparator_ = other.comparator_;
+		other.comparator_ = cmp;
 	}
 };
+
+template <typename KeyType, typename MappedType, typename Compare, typename Allocator, ::std::size_t keys_number>
+inline constexpr void swap(basic_btree_multimap<KeyType, MappedType, Compare, Allocator, keys_number> &lhs,
+						   basic_btree_multimap<KeyType, MappedType, Compare, Allocator, keys_number> &rhs) noexcept
+{
+	lhs.swap(rhs);
+}
 
 } // namespace fast_io::containers

@@ -13,13 +13,15 @@ struct rbtree_set_empty
 namespace fast_io::containers
 {
 
-template <typename KeyType, typename Allocator = ::fast_io::native_global_allocator>
+template <typename KeyType,
+		  typename Compare = ::fast_io::algorithms::compare_three_way,
+		  typename Allocator = ::fast_io::native_global_allocator>
 	requires(::std::is_nothrow_destructible_v<KeyType> &&
-			 ::std::three_way_comparable<KeyType>)
+			 ::fast_io::containers::details::valid_container_comparator<Compare, KeyType>)
 class basic_rbtree_set
 {
 	using map_type = ::fast_io::containers::basic_rbtree_map<
-		KeyType, ::fast_io::containers::details::rbtree_set_empty, Allocator>;
+		KeyType, ::fast_io::containers::details::rbtree_set_empty, Compare, Allocator>;
 	using map_const_iterator = typename map_type::const_iterator;
 
 	map_type map_{};
@@ -28,6 +30,10 @@ public:
 	using key_type = KeyType;
 	using value_type = KeyType;
 	using allocator_type = Allocator;
+	using compare_type = Compare;
+	using handle_type = typename map_type::handle_type;
+	static inline constexpr bool alloc_with_status{map_type::alloc_with_status};
+	static inline constexpr bool comparator_with_status{map_type::comparator_with_status};
 	using size_type = ::std::size_t;
 	using difference_type = ::std::ptrdiff_t;
 	using reference = KeyType const &;
@@ -97,8 +103,22 @@ public:
 	using reverse_iterator = ::std::reverse_iterator<const_iterator>;
 	using const_reverse_iterator = ::std::reverse_iterator<const_iterator>;
 
-	constexpr basic_rbtree_set() noexcept = default;
-	explicit constexpr basic_rbtree_set(allocator_type const &) noexcept
+	constexpr basic_rbtree_set() noexcept
+		requires(!alloc_with_status && !comparator_with_status)
+	= default;
+	explicit constexpr basic_rbtree_set(handle_type hdl) noexcept
+		requires(alloc_with_status && !comparator_with_status)
+		: map_{hdl}
+	{
+	}
+	explicit constexpr basic_rbtree_set(compare_type cmp) noexcept
+		requires(!alloc_with_status && comparator_with_status)
+		: map_{cmp}
+	{
+	}
+	explicit constexpr basic_rbtree_set(handle_type hdl, compare_type cmp) noexcept
+		requires(alloc_with_status && comparator_with_status)
+		: map_{hdl, cmp}
 	{
 	}
 	constexpr basic_rbtree_set(basic_rbtree_set const &) = default;
@@ -145,27 +165,27 @@ public:
 		return map_.is_not_found(it.it_);
 	}
 
-	inline constexpr const_iterator find(KeyType const &key) const noexcept
+	inline constexpr const_iterator find(KeyType const &key) const
 	{
 		return const_iterator{map_.find(key)};
 	}
-	inline constexpr bool contains(KeyType const &key) const noexcept
+	inline constexpr bool contains(KeyType const &key) const
 	{
 		return map_.contains(key);
 	}
-	inline constexpr size_type count(KeyType const &key) const noexcept
+	inline constexpr size_type count(KeyType const &key) const
 	{
 		return map_.count(key);
 	}
-	inline constexpr const_iterator lower_bound(KeyType const &key) const noexcept
+	inline constexpr const_iterator lower_bound(KeyType const &key) const
 	{
 		return const_iterator{map_.lower_bound(key)};
 	}
-	inline constexpr const_iterator upper_bound(KeyType const &key) const noexcept
+	inline constexpr const_iterator upper_bound(KeyType const &key) const
 	{
 		return const_iterator{map_.upper_bound(key)};
 	}
-	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const noexcept
+	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const
 	{
 		auto result{map_.equal_range(key)};
 		return {const_iterator{result.first}, const_iterator{result.second}};
@@ -194,15 +214,15 @@ public:
 		return insert(::std::move(key));
 	}
 
-	inline constexpr const_iterator erase(const_iterator pos) noexcept
+	inline constexpr const_iterator erase(const_iterator pos)
 	{
 		return const_iterator{map_.erase(pos.it_)};
 	}
-	inline constexpr const_iterator erase(const_iterator first, const_iterator last) noexcept
+	inline constexpr const_iterator erase(const_iterator first, const_iterator last)
 	{
 		return const_iterator{map_.erase(first.it_, last.it_)};
 	}
-	inline constexpr size_type erase_key(KeyType const &key) noexcept
+	inline constexpr size_type erase_key(KeyType const &key)
 	{
 		return map_.erase_key(key);
 	}
@@ -215,5 +235,12 @@ public:
 		map_.swap(other.map_);
 	}
 };
+
+template <typename KeyType, typename Compare, typename Allocator>
+inline constexpr void swap(basic_rbtree_set<KeyType, Compare, Allocator> &lhs,
+						   basic_rbtree_set<KeyType, Compare, Allocator> &rhs) noexcept
+{
+	lhs.swap(rhs);
+}
 
 } // namespace fast_io::containers

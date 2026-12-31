@@ -163,7 +163,8 @@ template <typename allocator_type, ::std::size_t keys_number, typename nodetype>
 #endif
 inline constexpr bool str_btree_insert_key_cold(nodetype *node, ::std::size_t pos,
 												typename nodetype::char_type const *tempkeystrptr, ::std::size_t tempkeystrn,
-												::fast_io::containers::details::btree_imp &imp)
+												::fast_io::containers::details::btree_imp &imp,
+												::fast_io::containers::details::container_handle_type<allocator_type> allochdl)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 {
 	using char_type = typename nodetype::char_type;
@@ -177,7 +178,7 @@ inline constexpr bool str_btree_insert_key_cold(nodetype *node, ::std::size_t po
 	constexpr ::std::size_t keys_number_half{keys_number >> (1u)};
 	constexpr ::std::size_t keys_number_half_p1{keys_number_half + 1u};
 	// ** Split now
-	auto rightchild{typed_allocator_type::allocate(1)};
+	auto rightchild{::fast_io::containers::details::container_allocate<typed_allocator_type, nodetype>(allochdl, 1)};
 	if (node == imp.rightmost)
 	{
 		imp.rightmost = rightchild;
@@ -248,7 +249,7 @@ inline constexpr bool str_btree_insert_key_cold(nodetype *node, ::std::size_t po
 			return true;
 		}
 		// Parent is full, must split upward
-		auto new_right = typed_allocator_type::allocate(1);
+		auto new_right = ::fast_io::containers::details::container_allocate<typed_allocator_type, nodetype>(allochdl, 1);
 		j->leaf = new_right->leaf = false;
 		j->size = new_right->size = keys_number_half;
 
@@ -322,7 +323,7 @@ inline constexpr bool str_btree_insert_key_cold(nodetype *node, ::std::size_t po
 		child_pos = j->parent_pos;
 		node = j;
 	}
-	auto new_root = typed_allocator_type::allocate(1);
+	auto new_root = ::fast_io::containers::details::container_allocate<typed_allocator_type, nodetype>(allochdl, 1);
 	new_root->leaf = false;
 	new_root->size = 1;
 	new_root->keys->ptr = movekeystrptr;
@@ -342,7 +343,8 @@ inline constexpr bool str_btree_insert_key_cold(nodetype *node, ::std::size_t po
 
 template <typename allocator_type, ::std::size_t keys_number, typename nodetype>
 inline constexpr bool str_btree_insert_key_with_root(::fast_io::containers::details::btree_imp &imp,
-													 typename nodetype::char_type const *keystrptr, ::std::size_t keystrn)
+													 typename nodetype::char_type const *keystrptr, ::std::size_t keystrn,
+													 ::fast_io::containers::details::container_handle_type<allocator_type> allochdl)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 {
 	using char_type = typename nodetype::char_type;
@@ -353,12 +355,12 @@ inline constexpr bool str_btree_insert_key_with_root(::fast_io::containers::deta
 	// **If the tree is empty, allocate a new root**
 	if (node == nullptr)
 	{
-		node = typed_allocator_type::allocate(1);
+		node = ::fast_io::containers::details::container_allocate<typed_allocator_type, nodetype>(allochdl, 1);
 		node->size = 1;
 		node->leaf = true;
 		node->parent = nullptr;
 		node->parent_pos = 0;
-		*(node->keys) = ::fast_io::details::create_associative_string<allocator_type, char_type>(keystrptr, keystrn);
+		*(node->keys) = ::fast_io::details::create_associative_string<allocator_type, char_type>(allochdl, keystrptr, keystrn);
 		imp.rightmost = imp.leftmost = imp.root = node;
 		return true;
 	}
@@ -382,7 +384,7 @@ inline constexpr bool str_btree_insert_key_with_root(::fast_io::containers::deta
 		node = node->childrens[pos];
 	}
 
-	auto tempkey = ::fast_io::details::create_associative_string<allocator_type, char_type>(keystrptr, keystrn);
+	auto tempkey = ::fast_io::details::create_associative_string<allocator_type, char_type>(allochdl, keystrptr, keystrn);
 	auto n{node->size};
 	// **If there is space, insert the key directly**
 	if (n != keys_number)
@@ -394,17 +396,18 @@ inline constexpr bool str_btree_insert_key_with_root(::fast_io::containers::deta
 		++node->size;
 		return true;
 	}
-	return ::fast_io::containers::details::str_btree_insert_key_cold<allocator_type, keys_number>(node, pos, tempkey.ptr, tempkey.n, imp);
+	return ::fast_io::containers::details::str_btree_insert_key_cold<allocator_type, keys_number>(node, pos, tempkey.ptr, tempkey.n, imp, allochdl);
 }
 
 template <typename allocator_type, ::std::size_t keys_number, typename nodetype>
 inline constexpr bool str_btree_insert_key_leaf_at(nodetype *node, ::std::size_t pos,
 												   typename nodetype::char_type const *keystrptr, ::std::size_t keystrn,
-												   ::fast_io::containers::details::btree_imp &imp)
+												   ::fast_io::containers::details::btree_imp &imp,
+												   ::fast_io::containers::details::container_handle_type<allocator_type> allochdl)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 {
 	using char_type = typename nodetype::char_type;
-	auto tempkey{::fast_io::details::create_associative_string<allocator_type, char_type>(keystrptr, keystrn)};
+	auto tempkey{::fast_io::details::create_associative_string<allocator_type, char_type>(allochdl, keystrptr, keystrn)};
 	auto n{node->size};
 	if (n != keys_number)
 	{
@@ -415,7 +418,7 @@ inline constexpr bool str_btree_insert_key_leaf_at(nodetype *node, ::std::size_t
 		++node->size;
 		return true;
 	}
-	return ::fast_io::containers::details::str_btree_insert_key_cold<allocator_type, keys_number>(node, pos, tempkey.ptr, tempkey.n, imp);
+	return ::fast_io::containers::details::str_btree_insert_key_cold<allocator_type, keys_number>(node, pos, tempkey.ptr, tempkey.n, imp, allochdl);
 }
 
 template <::std::size_t keys_number>
@@ -436,7 +439,8 @@ inline constexpr void fix_child_links(::fast_io::containers::details::str_btree_
 
 template <typename allocator_type, ::std::size_t keys_number>
 inline constexpr void str_btree_erase_underflow(::fast_io::containers::details::btree_imp &imp,
-												::fast_io::containers::details::str_btree_set_common<keys_number> *node) noexcept
+												::fast_io::containers::details::str_btree_set_common<keys_number> *node,
+												::fast_io::containers::details::container_handle_type<allocator_type> allochdl) noexcept
 {
 	using nodeptr
 #if __has_cpp_attribute(__gnu__::__may_alias__)
@@ -472,7 +476,7 @@ inline constexpr void str_btree_erase_underflow(::fast_io::containers::details::
 					// Tree becomes empty
 					imp = {};
 				}
-				typed_allocator_type::deallocate_n(current, 1);
+				::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, current, 1);
 			}
 			break;
 		}
@@ -590,7 +594,7 @@ inline constexpr void str_btree_erase_underflow(::fast_io::containers::details::
 				imp.rightmost = current;
 			}
 			// Free right sibling
-			typed_allocator_type::deallocate_n(right, 1);
+			::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, right, 1);
 
 			// Shift parent's keys and children
 			::fast_io::algorithms::copy_iters(
@@ -638,7 +642,7 @@ inline constexpr void str_btree_erase_underflow(::fast_io::containers::details::
 				imp.rightmost = left;
 			}
 			// Free current
-			typed_allocator_type::deallocate_n(current, 1);
+			::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, current, 1);
 
 			// Shift parent's keys and children
 			::fast_io::algorithms::copy_iters(
@@ -657,7 +661,8 @@ inline constexpr void str_btree_erase_underflow(::fast_io::containers::details::
 template <typename allocator_type, ::std::size_t keys_number, typename nodetype>
 inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp &imp,
 									  typename nodetype::char_type const *keystrptr,
-									  ::std::size_t keystrn) noexcept
+									  ::std::size_t keystrn,
+									  ::fast_io::containers::details::container_handle_type<allocator_type> allochdl) noexcept
 {
 	using char_type = typename nodetype::char_type;
 	using nodeptr
@@ -687,7 +692,8 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 	if (target_node->leaf)
 	{
 		// Free payload memory owned by the leaf
-		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(target_slot->base, target_slot->len);
+		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(
+			allochdl, target_slot->base, target_slot->len);
 
 		// Physically remove the key by shifting left
 		::fast_io::algorithms::copy_iters(target_slot + 1, target_keys + target_node->size, target_slot);
@@ -698,7 +704,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 		{
 			if (target_node->size == 0)
 			{
-				typed_allocator_type::deallocate_n(target_node, 1);
+				::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, target_node, 1);
 				imp = {};
 			}
 			return true;
@@ -772,7 +778,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 			merged_target->size += target_node->size + 1;
 		}
 
-		typed_allocator_type::deallocate_n(merged_victim, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, merged_victim, 1);
 		if (merged_victim == imp.rightmost)
 		{
 			imp.rightmost = merged_target;
@@ -798,7 +804,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 			}
 		}
 
-		str_btree_erase_underflow<allocator_type, keys_number>(imp, target_parent);
+		str_btree_erase_underflow<allocator_type, keys_number>(imp, target_parent, allochdl);
 		return true;
 	}
 
@@ -819,8 +825,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 
 		// Free payload of the original internal key being erased
 		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(
-			internal_node->keys[internal_key_index].base,
-			internal_node->keys[internal_key_index].len);
+			allochdl, internal_node->keys[internal_key_index].base, internal_node->keys[internal_key_index].len);
 
 		// Move predecessor into internal slot (ownership transfer)
 		auto &pred_key{descend->keys[descend->size - 1]};
@@ -834,7 +839,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 		// Repair upward if leaf underflows
 		if (descend->parent && descend->size < min_keys)
 		{
-			str_btree_erase_underflow<allocator_type, keys_number>(imp, static_cast<nodeptr>(descend->parent));
+			str_btree_erase_underflow<allocator_type, keys_number>(imp, static_cast<nodeptr>(descend->parent), allochdl);
 		}
 		return true;
 	}
@@ -851,8 +856,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 
 		// Free payload of the original internal key being erased (fixes leak)
 		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(
-			internal_node->keys[internal_key_index].base,
-			internal_node->keys[internal_key_index].len);
+			allochdl, internal_node->keys[internal_key_index].base, internal_node->keys[internal_key_index].len);
 
 		auto &succ_key{*descend->keys};
 		internal_node->keys[internal_key_index] = succ_key;
@@ -860,7 +864,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 		--descend->size;
 		if (descend->parent && descend->size < min_keys)
 		{
-			str_btree_erase_underflow<allocator_type, keys_number>(imp, static_cast<nodeptr>(descend->parent));
+			str_btree_erase_underflow<allocator_type, keys_number>(imp, static_cast<nodeptr>(descend->parent), allochdl);
 		}
 		return true;
 	}
@@ -892,7 +896,7 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 	{
 		imp.rightmost = left_child;
 	}
-	typed_allocator_type::deallocate_n(right_child, 1);
+	::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, right_child, 1);
 
 	std::size_t internal_size_before{internal_node->size};
 	::fast_io::algorithms::copy_iters(
@@ -914,8 +918,8 @@ inline constexpr bool str_btree_erase(::fast_io::containers::details::btree_imp 
 	}
 
 	// Repair potential underflow upward from the internal node
-	str_btree_erase_underflow<allocator_type, keys_number>(imp, internal_node);
-	return str_btree_erase<allocator_type, keys_number, nodetype>(imp, keystrptr, keystrn);
+	str_btree_erase_underflow<allocator_type, keys_number>(imp, internal_node, allochdl);
+	return str_btree_erase<allocator_type, keys_number, nodetype>(imp, keystrptr, keystrn, allochdl);
 }
 
 /* Common structure used for str_btree_set iterator.
@@ -1093,6 +1097,8 @@ public:
 	using string_view_type = ::fast_io::containers::basic_string_view<char_type>;
 	using cstring_view_type = ::fast_io::containers::basic_cstring_view<char_type>;
 	using allocator_type = Allocator;
+	using handle_type = typename typed_allocator_type::handle_type;
+	static inline constexpr bool alloc_with_status{typed_allocator_type::has_status};
 	using const_iterator = ::fast_io::containers::details::str_btree_set_iterator<char_type, keys_number>;
 	using iterator = const_iterator;
 	using equal_range_result_t = ::fast_io::containers::details::equal_range_result_t<const_iterator>;
@@ -1101,12 +1107,28 @@ public:
 	using size_type = ::std::size_t;
 	using difference_type = ::std::ptrdiff_t;
 
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	handle_type allochdl{};
 	::fast_io::containers::details::btree_imp imp{};
 
-	constexpr basic_str_btree_set() noexcept = default;
+	constexpr basic_str_btree_set() noexcept
+		requires(!alloc_with_status)
+	= default;
+	explicit constexpr basic_str_btree_set(handle_type hdl) noexcept
+		requires(alloc_with_status)
+		: allochdl{hdl}
+	{
+	}
 
 	constexpr basic_str_btree_set(basic_str_btree_set const &other)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
+		: allochdl{other.allochdl}
 	{
 		this->insert_range(other);
 	}
@@ -1116,6 +1138,7 @@ public:
 		if (this != ::std::addressof(other))
 		{
 			this->clear();
+			allochdl = other.allochdl;
 			this->insert_range(other);
 		}
 		return *this;
@@ -1123,6 +1146,15 @@ public:
 
 	explicit constexpr basic_str_btree_set(::std::initializer_list<string_view_type> ilist)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
+		requires(!alloc_with_status)
+	{
+		this->insert_range(ilist);
+	}
+
+	explicit constexpr basic_str_btree_set(handle_type hdl, ::std::initializer_list<string_view_type> ilist)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
+		requires(alloc_with_status)
+		: allochdl{hdl}
 	{
 		this->insert_range(ilist);
 	}
@@ -1130,6 +1162,16 @@ public:
 	template <::std::ranges::range R>
 	explicit constexpr basic_str_btree_set(::fast_io::freestanding::from_range_t, R &&rg)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_constructible_v<string_view_type, ::std::ranges::range_value_t<R>>)
+		requires(!alloc_with_status)
+	{
+		this->insert_range(::std::forward<R>(rg));
+	}
+
+	template <::std::ranges::range R>
+	explicit constexpr basic_str_btree_set(handle_type hdl, ::fast_io::freestanding::from_range_t, R &&rg)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_constructible_v<string_view_type, ::std::ranges::range_value_t<R>>)
+		requires(alloc_with_status)
+		: allochdl{hdl}
 	{
 		this->insert_range(::std::forward<R>(rg));
 	}
@@ -1177,12 +1219,12 @@ public:
 	}
 	constexpr size_type erase_key(string_view_type key) noexcept
 	{
-		return ::fast_io::containers::details::str_btree_erase<allocator_type, keys_number, node_type>(this->imp, key.ptr, key.n);
+		return ::fast_io::containers::details::str_btree_erase<allocator_type, keys_number, node_type>(this->imp, key.ptr, key.n, allochdl);
 	}
 	constexpr bool insert_key(string_view_type key)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 	{
-		return ::fast_io::containers::details::str_btree_insert_key_with_root<allocator_type, keys_number, node_type>(this->imp, key.ptr, key.n);
+		return ::fast_io::containers::details::str_btree_insert_key_with_root<allocator_type, keys_number, node_type>(this->imp, key.ptr, key.n, allochdl);
 	}
 	constexpr bool insert_key_hint(const_iterator hint, string_view_type key)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
@@ -1198,7 +1240,7 @@ public:
 			if (rm != nullptr && rm->size != 0 && rm->keys[rm->size - 1u].strvw() < key)
 			{
 				return ::fast_io::containers::details::str_btree_insert_key_leaf_at<allocator_type, keys_number>(
-					rm, rm->size, key.ptr, key.n, this->imp);
+					rm, rm->size, key.ptr, key.n, this->imp, allochdl);
 			}
 			return this->insert_key(key);
 		}
@@ -1223,7 +1265,7 @@ public:
 		{
 			return this->insert_key(key);
 		}
-		return ::fast_io::containers::details::str_btree_insert_key_leaf_at<allocator_type, keys_number>(node, pos, key.ptr, key.n, this->imp);
+		return ::fast_io::containers::details::str_btree_insert_key_leaf_at<allocator_type, keys_number>(node, pos, key.ptr, key.n, this->imp, allochdl);
 	}
 	template <::std::ranges::range R>
 	constexpr void insert_range(R &&rg)
@@ -1276,10 +1318,13 @@ public:
 		auto const tmp{this->imp};
 		this->imp = other.imp;
 		other.imp = tmp;
+		auto const hdl{allochdl};
+		allochdl = other.allochdl;
+		other.allochdl = hdl;
 	}
 
 private:
-	static inline constexpr void clear_node(void *nodev) noexcept
+	inline constexpr void clear_node(void *nodev) const noexcept
 	{
 		auto node{static_cast<node_type *>(nodev)};
 		if (node == nullptr)
@@ -1294,15 +1339,16 @@ private:
 				clear_node(node->childrens[i]);
 			}
 			auto ki{node->keys[i]};
-			::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, char_type>::deallocate_n(const_cast<char_type *>(ki.ptr),
-																										static_cast<::std::size_t>(ki.n + 1u));
+			using char_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, char_type>;
+			::fast_io::containers::details::container_deallocate_n<char_allocator_type>(
+				allochdl, const_cast<char_type *>(ki.ptr), static_cast<::std::size_t>(ki.n + 1u));
 		}
 		if (!node->leaf)
 		{
 			clear_node(node->childrens[n]);
 		}
 		// **Deallocate the node using the allocator**
-		typed_allocator_type::deallocate_n(node, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, node, 1);
 	}
 
 public:
@@ -1317,7 +1363,8 @@ public:
 		this->clear();
 	}
 
-	constexpr basic_str_btree_set(basic_str_btree_set &&other) noexcept : imp(other.imp)
+	constexpr basic_str_btree_set(basic_str_btree_set &&other) noexcept
+		: allochdl{other.allochdl}, imp(other.imp)
 	{
 		other.imp = {};
 	}
@@ -1329,6 +1376,7 @@ public:
 		}
 		this->clear();
 		this->imp = other.imp;
+		allochdl = other.allochdl;
 		other.imp = {};
 		return *this;
 	}

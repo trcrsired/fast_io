@@ -15,23 +15,23 @@
 namespace fast_io
 {
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator>
-using basic_rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using basic_rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Compare, Alloc>;
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator>
-using rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Compare, Alloc>;
 
-using zu_rbtree_set = ::fast_io::containers::basic_rbtree_set<::std::size_t, ::fast_io::native_global_allocator>;
+using zu_rbtree_set = ::fast_io::containers::basic_rbtree_set<::std::size_t, ::fast_io::algorithms::compare_three_way, ::fast_io::native_global_allocator>;
 
 namespace tlc
 {
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
-using basic_rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using basic_rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Compare, Alloc>;
 
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
-using rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using rbtree_set = ::fast_io::containers::basic_rbtree_set<K, Compare, Alloc>;
 
-using zu_rbtree_set = ::fast_io::containers::basic_rbtree_set<::std::size_t, ::fast_io::native_thread_local_allocator>;
+using zu_rbtree_set = ::fast_io::containers::basic_rbtree_set<::std::size_t, ::fast_io::algorithms::compare_three_way, ::fast_io::native_thread_local_allocator>;
 } // namespace tlc
 
 } // namespace fast_io

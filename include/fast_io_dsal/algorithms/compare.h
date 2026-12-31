@@ -3,25 +3,45 @@
 namespace fast_io::algorithms
 {
 
+template <typename T, typename U>
+inline constexpr bool compare_three_way_equal_no_throw_v = []() constexpr {
+	if constexpr (requires(T const &t, U const &u) { t == u; })
+	{
+		return noexcept(::std::declval<T const &>() == ::std::declval<U const &>());
+	}
+	else
+	{
+		return noexcept((::std::declval<T const &>() <=> ::std::declval<U const &>()) == 0);
+	}
+}();
+
 // Default three-way comparator, written against `<=>` directly so the
 // algorithms do not depend on fast_io::freestanding or on <algorithm>.
 struct compare_three_way
 {
-  template<typename T, typename U>
-  inline constexpr auto compare(T const &t, U const &u) const
-    FAST_IO_HERBCEPTIONS_THROWS_IF(!noexcept(t <=> u))
-  {
-    return t <=> u;
-  }
+	template <typename T, typename U>
+	static inline constexpr auto compare(T const &t, U const &u)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(!noexcept(t <=> u))
+	{
+		return t <=> u;
+	}
 
-  // Optional equality fast path. Algorithms that need an equality test use
-  // `equal` when a comparator provides it, and otherwise fall back to
-  // `compare(a, b) == 0`.
-  template<typename T, typename U>
-  inline constexpr bool equal(T const &t, U const &u) const
-    FAST_IO_HERBCEPTIONS_THROWS_IF(!noexcept((t <=> u) == 0))
-  {
-    return (t <=> u) == 0;
+	// Equality prefers `==` when it is available and otherwise falls back to
+	// `(t <=> u) == 0`. Algorithms that need an equality test use `equal` when a
+	// comparator provides it, and otherwise fall back to `compare(a, b) == 0`.
+	template <typename T, typename U>
+	static inline constexpr bool equal(T const &t, U const &u)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(
+			!::fast_io::algorithms::compare_three_way_equal_no_throw_v<T, U>)
+	{
+		if constexpr (requires { t == u; })
+		{
+			return t == u;
+		}
+		else
+		{
+			return (t <=> u) == 0;
+		}
   }
 };
 

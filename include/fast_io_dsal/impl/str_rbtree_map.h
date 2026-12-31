@@ -41,6 +41,8 @@ public:
 	using string_view_type = ::fast_io::containers::basic_string_view<char_type>;
 	using cstring_view_type = ::fast_io::containers::basic_cstring_view<char_type>;
 	using allocator_type = Allocator;
+	using handle_type = typename typed_allocator_type::handle_type;
+	static inline constexpr bool alloc_with_status{typed_allocator_type::has_status};
 	using const_iterator = ::fast_io::containers::details::str_rbtree_map_iterator<node_type>;
 	using iterator = const_iterator;
 	using equal_range_result_t = ::fast_io::containers::details::str_rbtree_equal_range_result<const_iterator>;
@@ -53,28 +55,36 @@ private:
 	::fast_io::containers::details::rbtree_node_base *root_{};
 	::fast_io::containers::details::rbtree_node_base *rightmost_{};
 	size_type size_{};
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	handle_type allochdl{};
 
 	template <typename... Args>
-	static inline constexpr node_type *create_node(char_type const *keyptr, ::std::size_t keylen, Args &&...args)
+	inline constexpr node_type *create_node(char_type const *keyptr, ::std::size_t keylen, Args &&...args)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_constructible_v<mapped_type, Args &&...>)
 	{
-		node_type *node{typed_allocator_type::allocate(1)};
+		node_type *node{::fast_io::containers::details::container_allocate<typed_allocator_type, node_type>(allochdl, 1)};
 		::new (static_cast<void *>(node)) node_type{};
-		node->key = ::fast_io::details::create_associative_string<allocator_type, char_type>(keyptr, keylen);
+		node->key = ::fast_io::details::create_associative_string<allocator_type, char_type>(allochdl, keyptr, keylen);
 		::new (static_cast<void *>(node->mapped_ptr())) mapped_type(::std::forward<Args>(args)...);
 		return node;
 	}
 
-	static inline constexpr void destroy_node(node_type *node) noexcept
+	inline constexpr void destroy_node(node_type *node) noexcept
 	{
-		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(node->key.ptr, node->key.n);
+		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(allochdl, node->key.ptr, node->key.n);
 		node->mapped_ptr()->~mapped_type();
 		node->~node_type();
-		typed_allocator_type::deallocate_n(node, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, node, 1);
 	}
 
-	static inline constexpr void destroy_subtree(::fast_io::containers::details::rbtree_node_base *node) noexcept
+	inline constexpr void destroy_subtree(::fast_io::containers::details::rbtree_node_base *node) noexcept
 	{
 		if (node == nullptr)
 		{
@@ -151,14 +161,19 @@ private:
 	}
 
 public:
-	constexpr basic_str_rbtree_map() noexcept = default;
-	explicit constexpr basic_str_rbtree_map(allocator_type const &) noexcept
+	constexpr basic_str_rbtree_map() noexcept
+		requires(!alloc_with_status)
+	= default;
+	explicit constexpr basic_str_rbtree_map(handle_type hdl) noexcept
+		requires(alloc_with_status)
+		: allochdl{hdl}
 	{
 	}
 
 	inline constexpr basic_str_rbtree_map(basic_str_rbtree_map const &other)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_copy_constructible_v<mapped_type>)
+		: allochdl{other.allochdl}
 	{
 		for (auto it{other.cbegin()}, ed{other.cend()}; it != ed; ++it)
 		{
@@ -167,7 +182,8 @@ public:
 	}
 
 	inline constexpr basic_str_rbtree_map(basic_str_rbtree_map &&other) noexcept
-		: root_{other.root_}, rightmost_{other.rightmost_}, size_{other.size_}
+		: root_{other.root_}, rightmost_{other.rightmost_}, size_{other.size_},
+		  allochdl{other.allochdl}
 	{
 		other.root_ = nullptr;
 		other.rightmost_ = nullptr;
@@ -181,6 +197,7 @@ public:
 		if (this != __builtin_addressof(other))
 		{
 			this->clear();
+			allochdl = other.allochdl;
 			for (auto it{other.cbegin()}, ed{other.cend()}; it != ed; ++it)
 			{
 				this->insert_key(it->key(), it->mapped());
@@ -197,6 +214,7 @@ public:
 			root_ = other.root_;
 			rightmost_ = other.rightmost_;
 			size_ = other.size_;
+			allochdl = other.allochdl;
 			other.root_ = nullptr;
 			other.rightmost_ = nullptr;
 			other.size_ = 0;
@@ -406,6 +424,9 @@ public:
 		other.root_ = root;
 		other.rightmost_ = rightmost;
 		other.size_ = sz;
+		auto const hdl{allochdl};
+		allochdl = other.allochdl;
+		other.allochdl = hdl;
 	}
 	constexpr typename const_iterator::value_type front() const
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_on_violations<allocator_type>)

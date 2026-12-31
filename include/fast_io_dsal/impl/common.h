@@ -278,3 +278,78 @@ inline constexpr T reduce_sizet_to_small_sizetype(::std::size_t count) noexcept
 }
 
 } // namespace fast_io::containers::details
+
+namespace fast_io::containers::details
+{
+
+template <typename Comparator>
+inline constexpr bool comparator_has_status{!::std::is_empty_v<Comparator>};
+
+template <typename Result>
+concept comparator_result = requires(Result const &r) {
+	{ r < 0 } -> ::std::convertible_to<bool>;
+	{ r > 0 } -> ::std::convertible_to<bool>;
+	{ r == 0 } -> ::std::convertible_to<bool>;
+};
+
+template <typename Comparator, typename KeyType>
+concept comparator_contract = []() constexpr {
+	if constexpr (comparator_has_status<Comparator>)
+	{
+		return requires(Comparator c, KeyType a, KeyType b) {
+			{ c.compare(a, b) } -> comparator_result;
+			{ c.equal(a, b) } -> ::std::convertible_to<bool>;
+		};
+	}
+	else
+	{
+		return requires(KeyType a, KeyType b) {
+			{ Comparator::compare(a, b) } -> comparator_result;
+			{ Comparator::equal(a, b) } -> ::std::convertible_to<bool>;
+		};
+	}
+}();
+
+template <typename Comparator, typename KeyType>
+inline constexpr bool valid_container_comparator{
+	comparator_contract<Comparator, KeyType> &&
+	(comparator_has_status<Comparator>
+		 ? (::std::is_trivially_copyable_v<Comparator> &&
+			::std::is_trivially_copy_constructible_v<Comparator> &&
+			::std::is_trivially_destructible_v<Comparator> &&
+			sizeof(Comparator) <= sizeof(void *) &&
+			alignof(Comparator) <= alignof(void *))
+		 : true)};
+
+template <typename Allocator>
+using container_handle_type = typename ::fast_io::typed_generic_allocator_adapter<Allocator, ::std::byte>::handle_type;
+
+template <typename TypedAllocator, typename T>
+inline constexpr T *container_allocate(typename TypedAllocator::handle_type hdl, ::std::size_t n)
+	FAST_IO_HERBCEPTIONS_THROWS_IF(TypedAllocator::throws_on_allocation_failure)
+{
+	if constexpr (TypedAllocator::has_status)
+	{
+		return static_cast<T *>(TypedAllocator::handle_allocate(hdl, n));
+	}
+	else
+	{
+		return TypedAllocator::allocate(n);
+	}
+}
+
+template <typename TypedAllocator, typename T>
+inline constexpr void container_deallocate_n(typename TypedAllocator::handle_type hdl,
+											 T *p, ::std::size_t n) noexcept
+{
+	if constexpr (TypedAllocator::has_status)
+	{
+		TypedAllocator::handle_deallocate_n(hdl, p, n);
+	}
+	else
+	{
+		TypedAllocator::deallocate_n(p, n);
+	}
+}
+
+} // namespace fast_io::containers::details

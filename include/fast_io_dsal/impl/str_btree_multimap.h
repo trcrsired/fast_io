@@ -7,7 +7,7 @@ template <typename allocator_type, ::std::size_t keys_number, typename nodetype,
 inline constexpr void str_btree_multimap_insert_key_with_root(
 	::fast_io::containers::details::btree_imp &imp,
 	typename nodetype::char_type const *keystrptr, ::std::size_t keystrn,
-	mappedarg &&mapped)
+	mappedarg &&mapped, ::fast_io::containers::details::container_handle_type<allocator_type> allochdl)
 	FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_constructible_v<typename nodetype::mapped_type, mappedarg &&>)
 {
 	using char_type = typename nodetype::char_type;
@@ -17,12 +17,12 @@ inline constexpr void str_btree_multimap_insert_key_with_root(
 	auto node{static_cast<nodetype *>(imp.root)};
 	if (node == nullptr)
 	{
-		node = typed_allocator_type::allocate(1);
+		node = ::fast_io::containers::details::container_allocate<typed_allocator_type, nodetype>(allochdl, 1);
 		node->size = 1;
 		node->leaf = true;
 		node->parent = nullptr;
 		node->parent_pos = 0;
-		*(node->keys) = ::fast_io::details::create_associative_string<allocator_type, char_type>(keystrptr, keystrn);
+		*(node->keys) = ::fast_io::details::create_associative_string<allocator_type, char_type>(allochdl, keystrptr, keystrn);
 		::new (static_cast<void *>(node->values)) mapped_type(::std::forward<mappedarg>(mapped));
 		imp.rightmost = imp.leftmost = imp.root = node;
 		return;
@@ -37,7 +37,7 @@ inline constexpr void str_btree_multimap_insert_key_with_root(
 		}
 		node = node->childrens[pos];
 	}
-	auto tempkey{::fast_io::details::create_associative_string<allocator_type, char_type>(keystrptr, keystrn)};
+	auto tempkey{::fast_io::details::create_associative_string<allocator_type, char_type>(allochdl, keystrptr, keystrn)};
 	auto const n{node->size};
 	if (n != keys_number)
 	{
@@ -51,12 +51,12 @@ inline constexpr void str_btree_multimap_insert_key_with_root(
 		return;
 	}
 	::fast_io::containers::details::str_btree_map_insert_key_cold<allocator_type, keys_number, nodetype, mappedarg>(
-		node, pos, tempkey.ptr, tempkey.n, ::std::forward<mappedarg>(mapped), imp);
+		node, pos, tempkey.ptr, tempkey.n, ::std::forward<mappedarg>(mapped), imp, allochdl);
 }
 
 template <typename allocator_type, ::std::size_t keys_number, typename nodetype>
 inline constexpr void str_btree_multimap_erase_at(
-	::fast_io::containers::details::btree_imp &imp, void *found_ptr, ::std::size_t found_pos) noexcept
+	::fast_io::containers::details::btree_imp &imp, void *found_ptr, ::std::size_t found_pos, ::fast_io::containers::details::container_handle_type<allocator_type> allochdl) noexcept
 {
 	using char_type = typename nodetype::char_type;
 	using mapped_type = typename nodetype::mapped_type;
@@ -71,7 +71,7 @@ inline constexpr void str_btree_multimap_erase_at(
 	if (target_node->leaf)
 	{
 		::fast_io::details::deallocate_associative_string<allocator_type, char_type>(
-			target_keys[found_pos].ptr, target_keys[found_pos].n);
+			allochdl, target_keys[found_pos].ptr, target_keys[found_pos].n);
 		::fast_io::algorithms::copy_iters(target_keys + found_pos + 1, target_keys + target_node->size, target_keys + found_pos);
 		::fast_io::containers::details::str_btree_map_values_erase_at(target_values, found_pos, target_node->size);
 		--target_node->size;
@@ -79,7 +79,7 @@ inline constexpr void str_btree_multimap_erase_at(
 		{
 			if (target_node->size == 0)
 			{
-				typed_allocator_type::deallocate_n(target_node, 1);
+				::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, target_node, 1);
 				imp = {};
 			}
 			return;
@@ -166,7 +166,7 @@ inline constexpr void str_btree_multimap_erase_at(
 		{
 			::std::destroy_at(v);
 		}
-		typed_allocator_type::deallocate_n(merged_victim, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, merged_victim, 1);
 		if (merged_victim == imp.rightmost)
 		{
 			imp.rightmost = merged_target;
@@ -193,7 +193,7 @@ inline constexpr void str_btree_multimap_erase_at(
 			}
 		}
 		::fast_io::containers::details::str_btree_map_erase_underflow<allocator_type, keys_number, nodetype>(
-			imp, target_parent);
+			imp, target_parent, allochdl);
 		return;
 	}
 
@@ -205,8 +205,8 @@ inline constexpr void str_btree_multimap_erase_at(
 		descend = descend->childrens[descend->size];
 	}
 	auto const descend_size{descend->size};
-	::fast_io::details::deallocate_associative_string<allocator_type, char_type>(
-		internal_node->keys[internal_key_index].ptr, internal_node->keys[internal_key_index].n);
+	::fast_io::details::deallocate_associative_string<allocator_type, char_type>(allochdl,
+																				 internal_node->keys[internal_key_index].ptr, internal_node->keys[internal_key_index].n);
 	internal_node->keys[internal_key_index] = descend->keys[descend_size - 1u];
 	internal_node->values[internal_key_index] = ::std::move(descend->values[descend_size - 1u]);
 	::std::destroy_at(descend->values + (descend_size - 1u));
@@ -214,7 +214,7 @@ inline constexpr void str_btree_multimap_erase_at(
 	if (descend->parent && descend->size < min_keys)
 	{
 		::fast_io::containers::details::str_btree_map_erase_underflow<allocator_type, keys_number, nodetype>(
-			imp, descend->parent);
+			imp, descend->parent, allochdl);
 	}
 }
 
@@ -239,6 +239,8 @@ public:
 	using string_view_type = ::fast_io::containers::basic_string_view<char_type>;
 	using cstring_view_type = ::fast_io::containers::basic_cstring_view<char_type>;
 	using allocator_type = Allocator;
+	using handle_type = typename typed_allocator_type::handle_type;
+	static inline constexpr bool alloc_with_status{typed_allocator_type::has_status};
 	using value_type = ::fast_io::containers::basic_str_btree_map_key_mapped_pair<char_type, mapped_type>;
 	using initializer_list_pair_type = ::fast_io::containers::basic_str_btree_map_key_mapped_initializer_list_pair<char_type, mapped_type>;
 	using const_iterator = ::fast_io::containers::details::str_btree_map_iterator<char_type, mapped_type, keys_number>;
@@ -249,13 +251,29 @@ public:
 	using size_type = ::std::size_t;
 	using difference_type = ::std::ptrdiff_t;
 
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	handle_type allochdl{};
 	::fast_io::containers::details::btree_imp imp{};
 	size_type size_{};
 
-	constexpr basic_str_btree_multimap() noexcept = default;
+	constexpr basic_str_btree_multimap() noexcept
+		requires(!alloc_with_status)
+	= default;
+	explicit constexpr basic_str_btree_multimap(handle_type hdl) noexcept
+		requires(alloc_with_status)
+		: allochdl{hdl}
+	{
+	}
 
 	constexpr basic_str_btree_multimap(basic_str_btree_multimap const &other)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_copy_constructible_v<mapped_type>)
+		: allochdl{other.allochdl}
 	{
 		for (auto it{other.cbegin()}, ed{other.cend()}; it != ed; ++it)
 		{
@@ -268,6 +286,7 @@ public:
 		if (this != ::std::addressof(other))
 		{
 			this->clear();
+			allochdl = other.allochdl;
 			for (auto it{other.cbegin()}, ed{other.cend()}; it != ed; ++it)
 			{
 				this->insert_key(it->key(), it->mapped());
@@ -278,6 +297,18 @@ public:
 
 	explicit constexpr basic_str_btree_multimap(::std::initializer_list<initializer_list_pair_type> ilist)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_copy_constructible_v<mapped_type>)
+		requires(!alloc_with_status)
+	{
+		for (auto const &e : ilist)
+		{
+			this->insert_key(e.key(), e.mapped());
+		}
+	}
+
+	explicit constexpr basic_str_btree_multimap(handle_type hdl, ::std::initializer_list<initializer_list_pair_type> ilist)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_copy_constructible_v<mapped_type>)
+		requires(alloc_with_status)
+		: allochdl{hdl}
 	{
 		for (auto const &e : ilist)
 		{
@@ -286,9 +317,21 @@ public:
 	}
 
 	template <::std::ranges::range R>
-		requires(::fast_io::containers::details::str_btree_map_range_has_key_mapped_val<chtype, mappedtype, R>)
 	explicit constexpr basic_str_btree_multimap(::fast_io::freestanding::from_range_t, R &&rg)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_copy_constructible_v<mapped_type>)
+		requires(!alloc_with_status && ::fast_io::containers::details::str_btree_map_range_has_key_mapped_val<chtype, mappedtype, R>)
+	{
+		for (auto const &e : rg)
+		{
+			this->insert_key(e.key(), e.mapped());
+		}
+	}
+
+	template <::std::ranges::range R>
+	explicit constexpr basic_str_btree_multimap(handle_type hdl, ::fast_io::freestanding::from_range_t, R &&rg)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_copy_constructible_v<mapped_type>)
+		requires(alloc_with_status && ::fast_io::containers::details::str_btree_map_range_has_key_mapped_val<chtype, mappedtype, R>)
+		: allochdl{hdl}
 	{
 		for (auto const &e : rg)
 		{
@@ -352,7 +395,7 @@ public:
 	{
 		size_type erased{};
 		while (::fast_io::containers::details::str_btree_map_erase<allocator_type, keys_number, node_type>(
-			this->imp, key.ptr, key.n))
+			this->imp, key.ptr, key.n, allochdl))
 		{
 			++erased;
 		}
@@ -363,7 +406,7 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_copy_constructible_v<mapped_type>)
 	{
 		::fast_io::containers::details::str_btree_multimap_insert_key_with_root<allocator_type, keys_number, node_type>(
-			this->imp, key.ptr, key.n, mapval);
+			this->imp, key.ptr, key.n, mapval, allochdl);
 		++size_;
 		auto result{this->upper_bound(key)};
 		--result;
@@ -373,7 +416,7 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 	{
 		::fast_io::containers::details::str_btree_multimap_insert_key_with_root<allocator_type, keys_number, node_type>(
-			this->imp, key.ptr, key.n, ::std::move(mapval));
+			this->imp, key.ptr, key.n, ::std::move(mapval), allochdl);
 		++size_;
 		auto result{this->upper_bound(key)};
 		--result;
@@ -385,7 +428,7 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> || !::std::is_nothrow_constructible_v<mapped_type, Args &&...>)
 	{
 		::fast_io::containers::details::str_btree_multimap_insert_key_with_root<allocator_type, keys_number, node_type>(
-			this->imp, key.ptr, key.n, mapped_type(::std::forward<Args>(args)...));
+			this->imp, key.ptr, key.n, mapped_type(::std::forward<Args>(args)...), allochdl);
 		++size_;
 		auto result{this->upper_bound(key)};
 		--result;
@@ -502,16 +545,19 @@ public:
 		this->size_ = other.size_;
 		other.imp = tmp;
 		other.size_ = sz;
+		auto const hdl{allochdl};
+		allochdl = other.allochdl;
+		other.allochdl = hdl;
 	}
 
 private:
 	constexpr void erase_one_at(void const *node_ptr, size_type pos) noexcept
 	{
 		::fast_io::containers::details::str_btree_multimap_erase_at<allocator_type, keys_number, node_type>(
-			this->imp, const_cast<void *>(node_ptr), pos);
+			this->imp, const_cast<void *>(node_ptr), pos, allochdl);
 		--size_;
 	}
-	static inline constexpr void clear_node(void *nodev) noexcept
+	inline constexpr void clear_node(void *nodev) const noexcept
 	{
 		auto node{static_cast<node_type *>(nodev)};
 		if (node == nullptr)
@@ -526,15 +572,16 @@ private:
 				clear_node(node->childrens[i]);
 			}
 			auto ki{node->keys[i]};
-			::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, char_type>::deallocate_n(
-				const_cast<char_type *>(ki.ptr), static_cast<::std::size_t>(ki.n + 1u));
+			using char_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, char_type>;
+			::fast_io::containers::details::container_deallocate_n<char_allocator_type>(
+				allochdl, const_cast<char_type *>(ki.ptr), static_cast<::std::size_t>(ki.n + 1u));
 			::std::destroy_at(node->values + i);
 		}
 		if (!node->leaf)
 		{
 			clear_node(node->childrens[n]);
 		}
-		typed_allocator_type::deallocate_n(node, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, node, 1);
 	}
 
 public:
@@ -549,7 +596,7 @@ public:
 		this->clear();
 	}
 	constexpr basic_str_btree_multimap(basic_str_btree_multimap &&other) noexcept
-		: imp(other.imp), size_(other.size_)
+		: allochdl{other.allochdl}, imp(other.imp), size_(other.size_)
 	{
 		other.imp = {};
 		other.size_ = 0;
@@ -563,6 +610,7 @@ public:
 		this->clear();
 		this->imp = other.imp;
 		this->size_ = other.size_;
+		allochdl = other.allochdl;
 		other.imp = {};
 		other.size_ = 0;
 		return *this;

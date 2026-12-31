@@ -36,10 +36,12 @@ struct rbtree_map_node : rbtree_node_base
 namespace fast_io::containers
 {
 
-template <typename KeyType, typename MappedType, typename Allocator = ::fast_io::native_global_allocator>
+template <typename KeyType, typename MappedType,
+		  typename Compare = ::fast_io::algorithms::compare_three_way,
+		  typename Allocator = ::fast_io::native_global_allocator>
 	requires(::std::is_nothrow_destructible_v<KeyType> &&
 			 ::std::is_nothrow_destructible_v<MappedType> &&
-			 ::std::three_way_comparable<KeyType>)
+			 ::fast_io::containers::details::valid_container_comparator<Compare, KeyType>)
 class basic_rbtree_map
 {
 public:
@@ -51,18 +53,65 @@ public:
 	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, node_type>;
 
 	using allocator_type = Allocator;
+	using compare_type = Compare;
 	using value_type = entry_type;
 	using size_type = ::std::size_t;
 	using difference_type = ::std::ptrdiff_t;
+	using handle_type = typename typed_allocator_type::handle_type;
+
+	static inline constexpr bool alloc_with_status{typed_allocator_type::has_status};
+	static inline constexpr bool comparator_with_status{::fast_io::containers::details::comparator_has_status<Compare>};
 
 private:
 	::fast_io::containers::details::rbtree_node_base *root_{};
 	::fast_io::containers::details::rbtree_node_base *rightmost_{};
 	size_type size_{};
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	handle_type allochdl{};
+#ifndef __INTELLISENSE__
+#if __has_cpp_attribute(msvc::no_unique_address)
+	[[msvc::no_unique_address]]
+#elif __has_cpp_attribute(no_unique_address)
+	[[no_unique_address]]
+#endif
+#endif
+	compare_type comparator_{};
 
-	static inline constexpr int compare_key(KeyType const &a, KeyType const &b) noexcept
+	template <typename A, typename B>
+	inline constexpr auto compare_values(A const &a, B const &b) const
 	{
-		auto const result{a <=> b};
+		if constexpr (comparator_with_status)
+		{
+			return comparator_.compare(a, b);
+		}
+		else
+		{
+			return Compare::compare(a, b);
+		}
+	}
+
+	template <typename A, typename B>
+	inline constexpr bool equal_values(A const &a, B const &b) const
+	{
+		if constexpr (comparator_with_status)
+		{
+			return comparator_.equal(a, b);
+		}
+		else
+		{
+			return Compare::equal(a, b);
+		}
+	}
+
+	inline constexpr int compare_key(KeyType const &a, KeyType const &b) const
+	{
+		auto const result{compare_values(a, b)};
 		if (result < 0)
 		{
 			return -1;
@@ -75,25 +124,25 @@ private:
 	}
 
 	template <typename K, typename V>
-	static inline constexpr node_type *create_node(K &&key, V &&value)
+	inline constexpr node_type *create_node(K &&key, V &&value)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_constructible_v<entry_type, K &&, V &&>)
 	{
-		node_type *node{typed_allocator_type::allocate(1)};
+		node_type *node{::fast_io::containers::details::container_allocate<typed_allocator_type, node_type>(allochdl, 1)};
 		::new (static_cast<void *>(node)) node_type{};
 		::new (static_cast<void *>(node->entry_ptr()))
 			entry_type(::std::forward<K>(key), ::std::forward<V>(value));
 		return node;
 	}
 
-	static inline constexpr void destroy_node(node_type *node) noexcept
+	inline constexpr void destroy_node(node_type *node) noexcept
 	{
 		node->entry_ptr()->~entry_type();
 		node->~node_type();
-		typed_allocator_type::deallocate_n(node, 1);
+		::fast_io::containers::details::container_deallocate_n<typed_allocator_type>(allochdl, node, 1);
 	}
 
-	static inline constexpr void destroy_subtree(::fast_io::containers::details::rbtree_node_base *node) noexcept
+	inline constexpr void destroy_subtree(::fast_io::containers::details::rbtree_node_base *node) noexcept
 	{
 		if (node == nullptr)
 		{
@@ -105,8 +154,8 @@ private:
 		destroy_node(typed);
 	}
 
-	static inline constexpr node_type *find_node(::fast_io::containers::details::rbtree_node_base *node,
-												 KeyType const &key) noexcept
+	inline constexpr node_type *find_node(::fast_io::containers::details::rbtree_node_base *node,
+										  KeyType const &key)
 	{
 		while (node != nullptr)
 		{
@@ -120,16 +169,20 @@ private:
 			{
 				node = node->left;
 			}
-			else
+			else if (equal_values(typed->entry().first, key))
 			{
 				return typed;
+			}
+			else
+			{
+				return nullptr;
 			}
 		}
 		return nullptr;
 	}
 
-	static inline constexpr node_type const *find_node(::fast_io::containers::details::rbtree_node_base const *node,
-													   KeyType const &key) noexcept
+	inline constexpr node_type const *find_node(::fast_io::containers::details::rbtree_node_base const *node,
+												KeyType const &key) const
 	{
 		while (node != nullptr)
 		{
@@ -143,16 +196,20 @@ private:
 			{
 				node = node->left;
 			}
-			else
+			else if (equal_values(typed->entry().first, key))
 			{
 				return typed;
+			}
+			else
+			{
+				return nullptr;
 			}
 		}
 		return nullptr;
 	}
 
-	static inline constexpr ::fast_io::containers::details::rbtree_node_base *lower_bound_base(
-		::fast_io::containers::details::rbtree_node_base *node, KeyType const &key) noexcept
+	inline constexpr ::fast_io::containers::details::rbtree_node_base *lower_bound_base(
+		::fast_io::containers::details::rbtree_node_base *node, KeyType const &key)
 	{
 		::fast_io::containers::details::rbtree_node_base *result{};
 		while (node != nullptr)
@@ -171,8 +228,8 @@ private:
 		return result;
 	}
 
-	static inline constexpr ::fast_io::containers::details::rbtree_node_base const *lower_bound_base(
-		::fast_io::containers::details::rbtree_node_base const *node, KeyType const &key) noexcept
+	inline constexpr ::fast_io::containers::details::rbtree_node_base const *lower_bound_base(
+		::fast_io::containers::details::rbtree_node_base const *node, KeyType const &key) const
 	{
 		::fast_io::containers::details::rbtree_node_base const *result{};
 		while (node != nullptr)
@@ -191,8 +248,8 @@ private:
 		return result;
 	}
 
-	static inline constexpr ::fast_io::containers::details::rbtree_node_base *upper_bound_base(
-		::fast_io::containers::details::rbtree_node_base *node, KeyType const &key) noexcept
+	inline constexpr ::fast_io::containers::details::rbtree_node_base *upper_bound_base(
+		::fast_io::containers::details::rbtree_node_base *node, KeyType const &key)
 	{
 		::fast_io::containers::details::rbtree_node_base *result{};
 		while (node != nullptr)
@@ -211,8 +268,8 @@ private:
 		return result;
 	}
 
-	static inline constexpr ::fast_io::containers::details::rbtree_node_base const *upper_bound_base(
-		::fast_io::containers::details::rbtree_node_base const *node, KeyType const &key) noexcept
+	inline constexpr ::fast_io::containers::details::rbtree_node_base const *upper_bound_base(
+		::fast_io::containers::details::rbtree_node_base const *node, KeyType const &key) const
 	{
 		::fast_io::containers::details::rbtree_node_base const *result{};
 		while (node != nullptr)
@@ -318,14 +375,29 @@ public:
 	using reverse_iterator = ::std::reverse_iterator<iterator>;
 	using const_reverse_iterator = ::std::reverse_iterator<const_iterator>;
 
-	constexpr basic_rbtree_map() noexcept = default;
-	explicit constexpr basic_rbtree_map(allocator_type const &) noexcept
+	constexpr basic_rbtree_map() noexcept
+		requires(!alloc_with_status && !comparator_with_status)
+	= default;
+	explicit constexpr basic_rbtree_map(handle_type hdl) noexcept
+		requires(alloc_with_status && !comparator_with_status)
+		: allochdl{hdl}
+	{
+	}
+	explicit constexpr basic_rbtree_map(compare_type cmp) noexcept
+		requires(!alloc_with_status && comparator_with_status)
+		: comparator_{cmp}
+	{
+	}
+	explicit constexpr basic_rbtree_map(handle_type hdl, compare_type cmp) noexcept
+		requires(alloc_with_status && comparator_with_status)
+		: allochdl{hdl}, comparator_{cmp}
 	{
 	}
 
 	inline constexpr basic_rbtree_map(basic_rbtree_map const &other)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_copy_constructible_v<entry_type>)
+		: allochdl{other.allochdl}, comparator_{other.comparator_}
 	{
 		for (auto const &item : other)
 		{
@@ -334,7 +406,8 @@ public:
 	}
 
 	inline constexpr basic_rbtree_map(basic_rbtree_map &&other) noexcept
-		: root_{other.root_}, rightmost_{other.rightmost_}, size_{other.size_}
+		: root_{other.root_}, rightmost_{other.rightmost_}, size_{other.size_},
+		  allochdl{other.allochdl}, comparator_{other.comparator_}
 	{
 		other.root_ = nullptr;
 		other.rightmost_ = nullptr;
@@ -348,6 +421,8 @@ public:
 		if (this != __builtin_addressof(other))
 		{
 			clear();
+			allochdl = other.allochdl;
+			comparator_ = other.comparator_;
 			for (auto const &item : other)
 			{
 				insert(item.first, item.second);
@@ -364,6 +439,8 @@ public:
 			root_ = other.root_;
 			rightmost_ = other.rightmost_;
 			size_ = other.size_;
+			allochdl = other.allochdl;
+			comparator_ = other.comparator_;
 			other.root_ = nullptr;
 			other.rightmost_ = nullptr;
 			other.size_ = 0;
@@ -430,44 +507,44 @@ public:
 		return it.node_ == nullptr;
 	}
 
-	inline constexpr iterator find(KeyType const &key) noexcept
+	inline constexpr iterator find(KeyType const &key)
 	{
 		return iterator{find_node(root_, key), rightmost_};
 	}
-	inline constexpr const_iterator find(KeyType const &key) const noexcept
+	inline constexpr const_iterator find(KeyType const &key) const
 	{
 		return const_iterator{find_node(root_, key), rightmost_};
 	}
-	inline constexpr bool contains(KeyType const &key) const noexcept
+	inline constexpr bool contains(KeyType const &key) const
 	{
 		return find_node(root_, key) != nullptr;
 	}
-	inline constexpr size_type count(KeyType const &key) const noexcept
+	inline constexpr size_type count(KeyType const &key) const
 	{
 		return find_node(root_, key) != nullptr ? 1u : 0u;
 	}
 
-	inline constexpr iterator lower_bound(KeyType const &key) noexcept
+	inline constexpr iterator lower_bound(KeyType const &key)
 	{
 		return iterator{lower_bound_base(root_, key), rightmost_};
 	}
-	inline constexpr const_iterator lower_bound(KeyType const &key) const noexcept
+	inline constexpr const_iterator lower_bound(KeyType const &key) const
 	{
 		return const_iterator{lower_bound_base(root_, key), rightmost_};
 	}
-	inline constexpr iterator upper_bound(KeyType const &key) noexcept
+	inline constexpr iterator upper_bound(KeyType const &key)
 	{
 		return iterator{upper_bound_base(root_, key), rightmost_};
 	}
-	inline constexpr const_iterator upper_bound(KeyType const &key) const noexcept
+	inline constexpr const_iterator upper_bound(KeyType const &key) const
 	{
 		return const_iterator{upper_bound_base(root_, key), rightmost_};
 	}
-	inline constexpr ::std::pair<iterator, iterator> equal_range(KeyType const &key) noexcept
+	inline constexpr ::std::pair<iterator, iterator> equal_range(KeyType const &key)
 	{
 		return {lower_bound(key), upper_bound(key)};
 	}
-	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const noexcept
+	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const
 	{
 		return {lower_bound(key), upper_bound(key)};
 	}
@@ -485,12 +562,13 @@ private:
 		{
 			parent = node;
 			auto const &existing{static_cast<node_type *>(node)->entry().first};
-			if (existing < key) [[likely]]
+			auto const cmp{compare_values(existing, key)};
+			if (cmp < 0) [[likely]]
 			{
 				left_child = false;
 				node = node->right;
 			}
-			else if (key < existing)
+			else if (cmp > 0)
 			{
 				left_child = true;
 				node = node->left;
@@ -604,7 +682,7 @@ public:
 		return true;
 	}
 
-	inline constexpr iterator erase(const_iterator pos) noexcept
+	inline constexpr iterator erase(const_iterator pos)
 	{
 		if (pos.node_ == nullptr)
 		{
@@ -613,7 +691,7 @@ public:
 		return iterator{erase_node_base(const_cast<::fast_io::containers::details::rbtree_node_base *>(pos.node_)), rightmost_};
 	}
 
-	inline constexpr iterator erase(const_iterator first, const_iterator last) noexcept
+	inline constexpr iterator erase(const_iterator first, const_iterator last)
 	{
 		iterator result{const_cast<::fast_io::containers::details::rbtree_node_base *>(last.node_), rightmost_};
 		while (first.node_ != nullptr && first.node_ != last.node_)
@@ -623,7 +701,7 @@ public:
 		return result;
 	}
 
-	inline constexpr size_type erase_key(KeyType const &key) noexcept
+	inline constexpr size_type erase_key(KeyType const &key)
 	{
 		node_type *node{find_node(root_, key)};
 		if (node == nullptr)
@@ -645,7 +723,20 @@ public:
 		other.root_ = root;
 		other.rightmost_ = rightmost;
 		other.size_ = sz;
+		auto const hdl{allochdl};
+		allochdl = other.allochdl;
+		other.allochdl = hdl;
+		auto const cmp{comparator_};
+		comparator_ = other.comparator_;
+		other.comparator_ = cmp;
 	}
 };
+
+template <typename KeyType, typename MappedType, typename Compare, typename Allocator>
+inline constexpr void swap(basic_rbtree_map<KeyType, MappedType, Compare, Allocator> &lhs,
+						   basic_rbtree_map<KeyType, MappedType, Compare, Allocator> &rhs) noexcept
+{
+	lhs.swap(rhs);
+}
 
 } // namespace fast_io::containers

@@ -35,23 +35,23 @@
 namespace fast_io
 {
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator, ::std::size_t keys_number = 16u>
-using basic_btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Alloc, keys_number>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator, ::std::size_t keys_number = 16u>
+using basic_btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Compare, Alloc, keys_number>;
 
-template <typename K, typename Alloc = ::fast_io::native_global_allocator>
-using btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_global_allocator>
+using btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Compare, Alloc>;
 
-using zu_btree_multiset = ::fast_io::containers::basic_btree_multiset<::std::size_t, ::fast_io::native_global_allocator>;
+using zu_btree_multiset = ::fast_io::containers::basic_btree_multiset<::std::size_t, ::fast_io::algorithms::compare_three_way, ::fast_io::native_global_allocator>;
 
 namespace tlc
 {
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
-using basic_btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Alloc, keys_number>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator, ::std::size_t keys_number = 16u>
+using basic_btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Compare, Alloc, keys_number>;
 
-template <typename K, typename Alloc = ::fast_io::native_thread_local_allocator>
-using btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Alloc>;
+template <typename K, typename Compare = ::fast_io::algorithms::compare_three_way, typename Alloc = ::fast_io::native_thread_local_allocator>
+using btree_multiset = ::fast_io::containers::basic_btree_multiset<K, Compare, Alloc>;
 
-using zu_btree_multiset = ::fast_io::containers::basic_btree_multiset<::std::size_t, ::fast_io::native_thread_local_allocator>;
+using zu_btree_multiset = ::fast_io::containers::basic_btree_multiset<::std::size_t, ::fast_io::algorithms::compare_three_way, ::fast_io::native_thread_local_allocator>;
 } // namespace tlc
 
 } // namespace fast_io
