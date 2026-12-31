@@ -2,6 +2,14 @@
 
 namespace fast_io::containers::details
 {
+template <::std::integral char_type>
+inline constexpr auto str_btree_multi_compare_keys(
+	char_type const *a, ::std::size_t an, char_type const *b, ::std::size_t bn) noexcept
+{
+	return ::fast_io::algorithms::lexicographical_compare_three_way_iters(
+		a, a + an, b, b + bn, ::fast_io::algorithms::compare_three_way{});
+}
+
 
 template <typename nodetype>
 inline constexpr ::std::size_t str_btree_multi_node_lower_bound_pos(
@@ -9,10 +17,9 @@ inline constexpr ::std::size_t str_btree_multi_node_lower_bound_pos(
 {
 	using char_type = typename nodetype::char_type;
 	auto *b{node->keys}, *i{b}, *e{b + node->size};
-	::fast_io::containers::basic_string_view<char_type> newkey(keystrptr, keystrn);
 	for (; i != e; ++i)
 	{
-		if ((newkey <=> i->strvw()) <= 0)
+		if (str_btree_multi_compare_keys(keystrptr, keystrn, i->ptr, i->n) <= 0)
 		{
 			break;
 		}
@@ -26,10 +33,9 @@ inline constexpr ::std::size_t str_btree_multi_node_upper_bound_pos(
 {
 	using char_type = typename nodetype::char_type;
 	auto *b{node->keys}, *i{b}, *e{b + node->size};
-	::fast_io::containers::basic_string_view<char_type> newkey(keystrptr, keystrn);
 	for (; i != e; ++i)
 	{
-		if ((newkey <=> i->strvw()) < 0)
+		if (str_btree_multi_compare_keys(keystrptr, keystrn, i->ptr, i->n) < 0)
 		{
 			break;
 		}
@@ -84,8 +90,7 @@ inline constexpr bool str_btree_multi_key_equal(nodetype const *node, ::std::siz
 												typename nodetype::char_type const *keystrptr, ::std::size_t keystrn) noexcept
 {
 	return node != nullptr && pos < node->size &&
-		   (node->keys[pos].strvw() <=>
-			::fast_io::containers::basic_string_view<typename nodetype::char_type>(keystrptr, keystrn)) == 0;
+		   str_btree_multi_compare_keys(node->keys[pos].ptr, node->keys[pos].n, keystrptr, keystrn) == 0;
 }
 
 template <typename nodetype>

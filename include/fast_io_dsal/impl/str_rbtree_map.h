@@ -55,13 +55,13 @@ private:
 	size_type size_{};
 
 	template <typename... Args>
-	static inline constexpr node_type *create_node(string_view_type key, Args &&...args)
+	static inline constexpr node_type *create_node(char_type const *keyptr, ::std::size_t keylen, Args &&...args)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_constructible_v<mapped_type, Args &&...>)
 	{
 		node_type *node{typed_allocator_type::allocate(1)};
 		::new (static_cast<void *>(node)) node_type{};
-		node->key = ::fast_io::details::create_associative_string<allocator_type, char_type>(key.ptr, key.n);
+		node->key = ::fast_io::details::create_associative_string<allocator_type, char_type>(keyptr, keylen);
 		::new (static_cast<void *>(node->mapped_ptr())) mapped_type(::std::forward<Args>(args)...);
 		return node;
 	}
@@ -86,7 +86,7 @@ private:
 	}
 
 	template <typename... Args>
-	inline constexpr node_type *insert_unique_impl(string_view_type key, Args &&...args)
+	inline constexpr node_type *insert_unique_impl(char_type const *keyptr, ::std::size_t keylen, Args &&...args)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_constructible_v<mapped_type, Args &&...>)
 	{
@@ -97,7 +97,7 @@ private:
 		{
 			parent = node;
 			int const cmp{::fast_io::containers::details::str_rbtree_compare_key(
-				static_cast<node_type *>(node)->key, key)};
+				static_cast<node_type *>(node)->key, keyptr, keylen)};
 			if (cmp == 0)
 			{
 				return nullptr;
@@ -114,7 +114,7 @@ private:
 			}
 		}
 		bool const becomes_rightmost{parent == nullptr || (parent == rightmost_ && !left_child)};
-		node_type *new_node{create_node(key, ::std::forward<Args>(args)...)};
+		node_type *new_node{create_node(keyptr, keylen, ::std::forward<Args>(args)...)};
 		new_node->parent = parent;
 		if (parent == nullptr)
 		{
@@ -211,7 +211,7 @@ public:
 
 	constexpr bool contains(string_view_type key) const noexcept
 	{
-		return ::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key) != nullptr;
+		return ::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key.ptr, key.n) != nullptr;
 	}
 	constexpr size_type count(string_view_type key) const noexcept
 	{
@@ -273,7 +273,7 @@ public:
 	}
 	constexpr const_iterator find(string_view_type key) const noexcept
 	{
-		return {::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key), rightmost_};
+		return {::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key.ptr, key.n), rightmost_};
 	}
 	constexpr const_iterator find_key(string_view_type key) const noexcept
 	{
@@ -281,11 +281,11 @@ public:
 	}
 	constexpr const_iterator lower_bound(string_view_type key) const noexcept
 	{
-		return {::fast_io::containers::details::str_rbtree_lower_bound_node<key_node_base_type>(root_, key), rightmost_};
+		return {::fast_io::containers::details::str_rbtree_lower_bound_node<key_node_base_type>(root_, key.ptr, key.n), rightmost_};
 	}
 	constexpr const_iterator upper_bound(string_view_type key) const noexcept
 	{
-		return {::fast_io::containers::details::str_rbtree_upper_bound_node<key_node_base_type>(root_, key), rightmost_};
+		return {::fast_io::containers::details::str_rbtree_upper_bound_node<key_node_base_type>(root_, key.ptr, key.n), rightmost_};
 	}
 	constexpr equal_range_result_t equal_range(string_view_type key) const noexcept
 	{
@@ -295,12 +295,12 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_copy_constructible_v<mapped_type>)
 	{
-		return this->insert_unique_impl(key, mapval) != nullptr;
+		return this->insert_unique_impl(key.ptr, key.n, mapval) != nullptr;
 	}
 	constexpr bool insert_key(string_view_type key, mapped_type &&mapval)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 	{
-		return this->insert_unique_impl(key, ::std::move(mapval)) != nullptr;
+		return this->insert_unique_impl(key.ptr, key.n, ::std::move(mapval)) != nullptr;
 	}
 	template <typename... Args>
 		requires ::std::constructible_from<mapped_type, Args &&...>
@@ -308,33 +308,33 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_constructible_v<mapped_type, Args &&...>)
 	{
-		return this->insert_unique_impl(key, ::std::forward<Args>(args)...) != nullptr;
+		return this->insert_unique_impl(key.ptr, key.n, ::std::forward<Args>(args)...) != nullptr;
 	}
 	constexpr bool insert_key_or_assign(string_view_type key, mapped_type const &mapval)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_copy_constructible_v<mapped_type>)
 	{
-		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key))};
+		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key.ptr, key.n))};
 		if (node != nullptr)
 		{
 			node->mapped_ptr()->~mapped_type();
 			::new (static_cast<void *>(node->mapped_ptr())) mapped_type(mapval);
 			return false;
 		}
-		this->insert_unique_impl(key, mapval);
+		this->insert_unique_impl(key.ptr, key.n, mapval);
 		return true;
 	}
 	constexpr bool insert_key_or_assign(string_view_type key, mapped_type &&mapval)
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type>)
 	{
-		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key))};
+		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key.ptr, key.n))};
 		if (node != nullptr)
 		{
 			node->mapped_ptr()->~mapped_type();
 			::new (static_cast<void *>(node->mapped_ptr())) mapped_type(::std::move(mapval));
 			return false;
 		}
-		this->insert_unique_impl(key, ::std::move(mapval));
+		this->insert_unique_impl(key.ptr, key.n, ::std::move(mapval));
 		return true;
 	}
 	template <typename... Args>
@@ -343,19 +343,19 @@ public:
 		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
 									   !::std::is_nothrow_constructible_v<mapped_type, Args &&...>)
 	{
-		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key))};
+		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key.ptr, key.n))};
 		if (node != nullptr)
 		{
 			node->mapped_ptr()->~mapped_type();
 			::new (static_cast<void *>(node->mapped_ptr())) mapped_type(::std::forward<Args>(args)...);
 			return false;
 		}
-		this->insert_unique_impl(key, ::std::forward<Args>(args)...);
+		this->insert_unique_impl(key.ptr, key.n, ::std::forward<Args>(args)...);
 		return true;
 	}
 	constexpr size_type erase_key(string_view_type key) noexcept
 	{
-		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key))};
+		auto *node{static_cast<node_type *>(::fast_io::containers::details::str_rbtree_find_node<key_node_base_type>(root_, key.ptr, key.n))};
 		if (node == nullptr)
 		{
 			return 0;
