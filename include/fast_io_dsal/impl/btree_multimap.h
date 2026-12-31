@@ -684,6 +684,10 @@ public:
 	{
 		return const_iterator{};
 	}
+	[[nodiscard]] inline constexpr bool is_not_found(const_iterator it) const noexcept
+	{
+		return it.node_ == nullptr;
+	}
 
 	inline constexpr iterator lower_bound(KeyType const &key) noexcept
 	{

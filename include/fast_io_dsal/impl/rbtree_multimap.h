@@ -1,0 +1,565 @@
+#pragma once
+
+#include "rbtree_node.h"
+#include "rbtree_entry.h"
+
+namespace fast_io::containers::details
+{
+
+template <typename entry_type>
+struct rbtree_multimap_node : rbtree_node_base
+{
+	using entry_type_t = entry_type;
+
+	alignas(entry_type) unsigned char storage[sizeof(entry_type)];
+
+	inline constexpr entry_type *entry_ptr() noexcept
+	{
+		return reinterpret_cast<entry_type *>(storage);
+	}
+	inline constexpr entry_type const *entry_ptr() const noexcept
+	{
+		return reinterpret_cast<entry_type const *>(storage);
+	}
+	inline constexpr entry_type &entry() noexcept
+	{
+		return *entry_ptr();
+	}
+	inline constexpr entry_type const &entry() const noexcept
+	{
+		return *entry_ptr();
+	}
+};
+
+} // namespace fast_io::containers::details
+
+namespace fast_io::containers
+{
+
+template <typename KeyType, typename MappedType, typename Allocator = ::fast_io::native_global_allocator>
+	requires(::std::is_nothrow_destructible_v<KeyType> &&
+			 ::std::is_nothrow_destructible_v<MappedType> &&
+			 ::std::three_way_comparable<KeyType>)
+class basic_rbtree_multimap
+{
+public:
+	using key_type = KeyType;
+	using mapped_type = MappedType;
+	using entry_type = ::fast_io::containers::details::rbtree_map_entry<KeyType, MappedType>;
+	using node_type = ::fast_io::containers::details::rbtree_multimap_node<entry_type>;
+	using untyped_allocator_type = Allocator;
+	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, node_type>;
+
+	using allocator_type = Allocator;
+	using value_type = entry_type;
+	using size_type = ::std::size_t;
+	using difference_type = ::std::ptrdiff_t;
+
+private:
+	::fast_io::containers::details::rbtree_node_base *root_{};
+	size_type size_{};
+
+	static inline constexpr int compare_key(KeyType const &a, KeyType const &b) noexcept
+	{
+		auto const result{a <=> b};
+		if (result < 0)
+		{
+			return -1;
+		}
+		if (result > 0)
+		{
+			return 1;
+		}
+		return 0;
+	}
+
+	template <typename K, typename V>
+	static inline constexpr node_type *create_node(K &&key, V &&value)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_constructible_v<entry_type, K &&, V &&>)
+	{
+		node_type *node{typed_allocator_type::allocate(1)};
+		::new (static_cast<void *>(node)) node_type{};
+		::new (static_cast<void *>(node->entry_ptr()))
+			entry_type(::std::forward<K>(key), ::std::forward<V>(value));
+		return node;
+	}
+
+	static inline constexpr void destroy_node(node_type *node) noexcept
+	{
+		node->entry_ptr()->~entry_type();
+		node->~node_type();
+		typed_allocator_type::deallocate_n(node, 1);
+	}
+
+	static inline constexpr void destroy_subtree(::fast_io::containers::details::rbtree_node_base *node) noexcept
+	{
+		if (node == nullptr)
+		{
+			return;
+		}
+		auto *typed{static_cast<node_type *>(node)};
+		destroy_subtree(node->left);
+		destroy_subtree(node->right);
+		destroy_node(typed);
+	}
+
+	static inline constexpr node_type *lower_bound_node(::fast_io::containers::details::rbtree_node_base *node,
+														KeyType const &key) noexcept
+	{
+		::fast_io::containers::details::rbtree_node_base *result{};
+		while (node != nullptr)
+		{
+			auto *typed{static_cast<node_type *>(node)};
+			if (compare_key(typed->entry().first, key) < 0)
+			{
+				node = node->right;
+			}
+			else
+			{
+				result = node;
+				node = node->left;
+			}
+		}
+		return static_cast<node_type *>(result);
+	}
+
+	static inline constexpr node_type const *lower_bound_node(
+		::fast_io::containers::details::rbtree_node_base const *node, KeyType const &key) noexcept
+	{
+		::fast_io::containers::details::rbtree_node_base const *result{};
+		while (node != nullptr)
+		{
+			auto const *typed{static_cast<node_type const *>(node)};
+			if (compare_key(typed->entry().first, key) < 0)
+			{
+				node = node->right;
+			}
+			else
+			{
+				result = node;
+				node = node->left;
+			}
+		}
+		return static_cast<node_type const *>(result);
+	}
+
+	static inline constexpr node_type *upper_bound_node(::fast_io::containers::details::rbtree_node_base *node,
+														KeyType const &key) noexcept
+	{
+		::fast_io::containers::details::rbtree_node_base *result{};
+		while (node != nullptr)
+		{
+			auto *typed{static_cast<node_type *>(node)};
+			if (compare_key(typed->entry().first, key) <= 0)
+			{
+				node = node->right;
+			}
+			else
+			{
+				result = node;
+				node = node->left;
+			}
+		}
+		return static_cast<node_type *>(result);
+	}
+
+	static inline constexpr node_type const *upper_bound_node(
+		::fast_io::containers::details::rbtree_node_base const *node, KeyType const &key) noexcept
+	{
+		::fast_io::containers::details::rbtree_node_base const *result{};
+		while (node != nullptr)
+		{
+			auto const *typed{static_cast<node_type const *>(node)};
+			if (compare_key(typed->entry().first, key) <= 0)
+			{
+				node = node->right;
+			}
+			else
+			{
+				result = node;
+				node = node->left;
+			}
+		}
+		return static_cast<node_type const *>(result);
+	}
+
+public:
+	template <bool is_const>
+	class basic_iterator
+	{
+		using node_base_pointer = ::std::conditional_t<is_const,
+			::fast_io::containers::details::rbtree_node_base const *,
+			::fast_io::containers::details::rbtree_node_base *>;
+		using node_pointer = ::std::conditional_t<is_const, node_type const *, node_type *>;
+
+		node_base_pointer node_{};
+
+		friend basic_rbtree_multimap;
+
+	public:
+		using iterator_category = ::std::bidirectional_iterator_tag;
+		using value_type = entry_type;
+		using difference_type = ::std::ptrdiff_t;
+		using reference = ::std::conditional_t<is_const, entry_type const &, entry_type &>;
+		using pointer = ::std::conditional_t<is_const, entry_type const *, entry_type *>;
+
+		constexpr basic_iterator() noexcept = default;
+		explicit constexpr basic_iterator(node_base_pointer node) noexcept : node_{node}
+		{
+		}
+		template <bool other_const>
+			requires(is_const && !other_const)
+		constexpr basic_iterator(basic_iterator<other_const> const &other) noexcept
+			: node_{other.node_}
+		{
+		}
+
+		constexpr reference operator*() const noexcept
+		{
+			return static_cast<node_pointer>(node_)->entry();
+		}
+		constexpr pointer operator->() const noexcept
+		{
+			return __builtin_addressof(static_cast<node_pointer>(node_)->entry());
+		}
+
+		constexpr basic_iterator &operator++() noexcept
+		{
+			node_ = ::fast_io::containers::details::rbtree_next(node_);
+			return *this;
+		}
+		constexpr basic_iterator operator++(int) noexcept
+		{
+			auto temp{*this};
+			++(*this);
+			return temp;
+		}
+		constexpr basic_iterator &operator--() noexcept
+		{
+			node_ = ::fast_io::containers::details::rbtree_prev(node_);
+			return *this;
+		}
+		constexpr basic_iterator operator--(int) noexcept
+		{
+			auto temp{*this};
+			--(*this);
+			return temp;
+		}
+
+		template <bool other_const>
+		constexpr bool operator==(basic_iterator<other_const> const &other) const noexcept
+		{
+			return node_ == other.node_;
+		}
+		template <bool other_const>
+		constexpr bool operator!=(basic_iterator<other_const> const &other) const noexcept
+		{
+			return node_ != other.node_;
+		}
+	};
+
+	using iterator = basic_iterator<false>;
+	using const_iterator = basic_iterator<true>;
+	using reverse_iterator = ::std::reverse_iterator<iterator>;
+	using const_reverse_iterator = ::std::reverse_iterator<const_iterator>;
+
+	constexpr basic_rbtree_multimap() noexcept = default;
+	explicit constexpr basic_rbtree_multimap(allocator_type const &) noexcept
+	{
+	}
+
+	inline constexpr basic_rbtree_multimap(basic_rbtree_multimap const &other)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_copy_constructible_v<entry_type>)
+	{
+		for (auto const &item : other)
+		{
+			insert(item.first, item.second);
+		}
+	}
+
+	inline constexpr basic_rbtree_multimap(basic_rbtree_multimap &&other) noexcept
+		: root_{other.root_}, size_{other.size_}
+	{
+		other.root_ = nullptr;
+		other.size_ = 0;
+	}
+
+	inline constexpr basic_rbtree_multimap &operator=(basic_rbtree_multimap const &other)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_copy_constructible_v<entry_type>)
+	{
+		if (this != __builtin_addressof(other))
+		{
+			clear();
+			for (auto const &item : other)
+			{
+				insert(item.first, item.second);
+			}
+		}
+		return *this;
+	}
+
+	inline constexpr basic_rbtree_multimap &operator=(basic_rbtree_multimap &&other) noexcept
+	{
+		if (this != __builtin_addressof(other))
+		{
+			clear();
+			root_ = other.root_;
+			size_ = other.size_;
+			other.root_ = nullptr;
+			other.size_ = 0;
+		}
+		return *this;
+	}
+
+	inline constexpr ~basic_rbtree_multimap() noexcept
+	{
+		clear();
+	}
+
+	inline constexpr void clear() noexcept
+	{
+		destroy_subtree(root_);
+		root_ = nullptr;
+		size_ = 0;
+	}
+
+	[[nodiscard]] inline constexpr bool is_empty() const noexcept
+	{
+		return size_ == 0;
+	}
+	[[nodiscard]] inline constexpr size_type size() const noexcept
+	{
+		return size_;
+	}
+	static inline constexpr size_type max_size() noexcept
+	{
+		return ::std::numeric_limits<size_type>::max() / sizeof(node_type);
+	}
+	static inline constexpr size_type max_size_bytes() noexcept
+	{
+		return ::std::numeric_limits<size_type>::max() / sizeof(node_type) * sizeof(node_type);
+	}
+
+	inline constexpr iterator begin() noexcept
+	{
+		return iterator{::fast_io::containers::details::rbtree_minimum(root_)};
+	}
+	inline constexpr const_iterator begin() const noexcept
+	{
+		return const_iterator{::fast_io::containers::details::rbtree_minimum(root_)};
+	}
+	inline constexpr const_iterator cbegin() const noexcept
+	{
+		return begin();
+	}
+	inline constexpr iterator end() noexcept
+	{
+		return iterator{};
+	}
+	inline constexpr const_iterator end() const noexcept
+	{
+		return const_iterator{};
+	}
+	inline constexpr const_iterator cend() const noexcept
+	{
+		return const_iterator{};
+	}
+	[[nodiscard]] inline constexpr bool is_not_found(const_iterator it) const noexcept
+	{
+		return it.node_ == nullptr;
+	}
+
+	inline constexpr iterator lower_bound(KeyType const &key) noexcept
+	{
+		return iterator{lower_bound_node(root_, key)};
+	}
+	inline constexpr const_iterator lower_bound(KeyType const &key) const noexcept
+	{
+		return const_iterator{lower_bound_node(root_, key)};
+	}
+	inline constexpr iterator upper_bound(KeyType const &key) noexcept
+	{
+		return iterator{upper_bound_node(root_, key)};
+	}
+	inline constexpr const_iterator upper_bound(KeyType const &key) const noexcept
+	{
+		return const_iterator{upper_bound_node(root_, key)};
+	}
+	inline constexpr iterator find(KeyType const &key) noexcept
+	{
+		node_type *node{lower_bound_node(root_, key)};
+		if (node != nullptr && compare_key(node->entry().first, key) == 0)
+		{
+			return iterator{node};
+		}
+		return end();
+	}
+	inline constexpr const_iterator find(KeyType const &key) const noexcept
+	{
+		node_type const *node{lower_bound_node(root_, key)};
+		if (node != nullptr && compare_key(node->entry().first, key) == 0)
+		{
+			return const_iterator{node};
+		}
+		return end();
+	}
+	inline constexpr bool contains(KeyType const &key) const noexcept
+	{
+		return find(key) != end();
+	}
+	inline constexpr size_type count(KeyType const &key) const noexcept
+	{
+		size_type result{};
+		auto it{lower_bound(key)};
+		while (it.node_ != nullptr && compare_key(static_cast<node_type const *>(it.node_)->entry().first, key) == 0)
+		{
+			++result;
+			++it;
+		}
+		return result;
+	}
+	inline constexpr ::std::pair<iterator, iterator> equal_range(KeyType const &key) noexcept
+	{
+		return {lower_bound(key), upper_bound(key)};
+	}
+	inline constexpr ::std::pair<const_iterator, const_iterator> equal_range(KeyType const &key) const noexcept
+	{
+		return {lower_bound(key), upper_bound(key)};
+	}
+
+private:
+	template <typename K, typename V>
+	inline constexpr iterator insert_multi_impl(K &&key, V &&value)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_constructible_v<entry_type, K &&, V &&>)
+	{
+		::fast_io::containers::details::rbtree_node_base *parent{};
+		::fast_io::containers::details::rbtree_node_base *node{root_};
+		bool left_child{};
+		while (node != nullptr)
+		{
+			parent = node;
+			auto *typed{static_cast<node_type *>(node)};
+			if (compare_key(typed->entry().first, key) <= 0)
+			{
+				left_child = false;
+				node = node->right;
+			}
+			else
+			{
+				left_child = true;
+				node = node->left;
+			}
+		}
+		node_type *new_node{create_node(::std::forward<K>(key), ::std::forward<V>(value))};
+		new_node->parent = parent;
+		if (parent == nullptr)
+		{
+			root_ = new_node;
+		}
+		else if (left_child)
+		{
+			parent->left = new_node;
+		}
+		else
+		{
+			parent->right = new_node;
+		}
+		::fast_io::containers::details::rbtree_insert_fixup(root_, new_node);
+		++size_;
+		return iterator{new_node};
+	}
+
+	inline constexpr ::fast_io::containers::details::rbtree_node_base *erase_node_base(
+		::fast_io::containers::details::rbtree_node_base *node) noexcept
+	{
+		auto *next{::fast_io::containers::details::rbtree_next(node)};
+		::fast_io::containers::details::rbtree_erase_node(root_, node);
+		destroy_node(static_cast<node_type *>(node));
+		--size_;
+		return next;
+	}
+
+public:
+	inline constexpr iterator insert(KeyType const &key, MappedType const &value)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_copy_constructible_v<entry_type>)
+	{
+		return insert_multi_impl(key, value);
+	}
+	inline constexpr iterator insert(KeyType &&key, MappedType &&value)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_move_constructible_v<entry_type>)
+	{
+		return insert_multi_impl(::std::move(key), ::std::move(value));
+	}
+
+	template <typename... Args>
+		requires ::std::constructible_from<MappedType, Args &&...>
+	inline constexpr iterator emplace(KeyType const &key, Args &&...args)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_constructible_v<MappedType, Args &&...> ||
+									   !::std::is_nothrow_constructible_v<entry_type, KeyType const &, MappedType &&>)
+	{
+		MappedType value(::std::forward<Args>(args)...);
+		return insert_multi_impl(key, ::std::move(value));
+	}
+
+	template <typename... Args>
+		requires ::std::constructible_from<MappedType, Args &&...>
+	inline constexpr iterator emplace(KeyType &&key, Args &&...args)
+		FAST_IO_HERBCEPTIONS_THROWS_IF(::fast_io::containers::details::allocator_throws_any<allocator_type> ||
+									   !::std::is_nothrow_constructible_v<MappedType, Args &&...> ||
+									   !::std::is_nothrow_constructible_v<entry_type, KeyType &&, MappedType &&>)
+	{
+		MappedType value(::std::forward<Args>(args)...);
+		return insert_multi_impl(::std::move(key), ::std::move(value));
+	}
+
+	inline constexpr iterator erase(const_iterator pos) noexcept
+	{
+		if (pos.node_ == nullptr)
+		{
+			return end();
+		}
+		return iterator{erase_node_base(const_cast<::fast_io::containers::details::rbtree_node_base *>(pos.node_))};
+	}
+
+	inline constexpr iterator erase(const_iterator first, const_iterator last) noexcept
+	{
+		iterator result{const_cast<::fast_io::containers::details::rbtree_node_base *>(last.node_)};
+		while (first.node_ != nullptr && first.node_ != last.node_)
+		{
+			first = const_iterator{erase(first)};
+		}
+		return result;
+	}
+
+	inline constexpr size_type erase_key(KeyType const &key) noexcept
+	{
+		::fast_io::containers::details::rbtree_node_base *node{lower_bound_node(root_, key)};
+		size_type erased{};
+		while (node != nullptr &&
+			   compare_key(static_cast<node_type *>(node)->entry().first, key) == 0)
+		{
+			node = erase_node_base(node);
+			++erased;
+		}
+		return erased;
+	}
+
+	inline constexpr void swap(basic_rbtree_multimap &other) noexcept
+	{
+		auto const root{root_};
+		auto const sz{size_};
+		root_ = other.root_;
+		size_ = other.size_;
+		other.root_ = root;
+		other.size_ = sz;
+	}
+};
+
+} // namespace fast_io::containers

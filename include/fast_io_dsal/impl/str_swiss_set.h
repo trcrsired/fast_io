@@ -740,6 +740,10 @@ public:
 		auto cap{this->imp.cap};
 		return {this->imp.controls + cap, this->imp.slots + cap};
 	}
+	[[nodiscard]] inline constexpr bool is_not_found(const_iterator it) const noexcept
+	{
+		return it.controlpos == this->imp.controls + this->imp.cap;
+	}
 	constexpr iterator begin() const noexcept
 	{
 		return this->cbegin();

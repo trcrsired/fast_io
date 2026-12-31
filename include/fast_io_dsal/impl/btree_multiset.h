@@ -148,6 +148,10 @@ public:
 	{
 		return const_iterator{map_.cend()};
 	}
+	[[nodiscard]] inline constexpr bool is_not_found(const_iterator it) const noexcept
+	{
+		return map_.is_not_found(it.it_);
+	}
 
 	inline constexpr iterator find(KeyType const &key) noexcept
 	{

@@ -1341,6 +1341,10 @@ public:
 	{
 		return {nullptr, 0, this->imp.rightmost};
 	}
+	[[nodiscard]] inline constexpr bool is_not_found(const_iterator it) const noexcept
+	{
+		return it.node.ptr == nullptr;
+	}
 	constexpr const_iterator begin() const noexcept
 	{
 		return this->cbegin();
