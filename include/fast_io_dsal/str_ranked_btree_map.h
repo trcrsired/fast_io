@@ -16,6 +16,7 @@
 #include <compare>
 #include <ranges>
 #include <utility>
+#include <algorithm>
 #include <memory>
 #include "impl/misc/push_macros.h"
 #include "impl/misc/push_warnings.h"
