@@ -4,11 +4,10 @@ namespace fast_io::containers::details
 {
 
 template <::std::integral chtype, typename mappedtype>
-struct str_rbtree_multimap_node : rbtree_node_base
+struct str_rbtree_multimap_node : str_rbtree_key_node_base<chtype>
 {
 	using char_type = chtype;
 	using mapped_type = mappedtype;
-	::fast_io::details::associative_string<char_type> key{};
 	alignas(mappedtype) unsigned char storage[sizeof(mappedtype)];
 
 	inline constexpr mapped_type *mapped_ptr() noexcept
@@ -32,6 +31,7 @@ template <::std::integral chtype, typename mappedtype, typename Allocator>
 class basic_str_rbtree_multimap
 {
 	using node_type = ::fast_io::containers::details::str_rbtree_multimap_node<chtype, mappedtype>;
+	using key_node_base_type = ::fast_io::containers::details::str_rbtree_key_node_base<chtype>;
 	using untyped_allocator_type = Allocator;
 	using typed_allocator_type = ::fast_io::typed_generic_allocator_adapter<untyped_allocator_type, node_type>;
 
@@ -96,8 +96,8 @@ private:
 		while (node != nullptr)
 		{
 			parent = node;
-			int const cmp{::fast_io::containers::details::str_rbtree_compare_node_key(
-				static_cast<node_type *>(node), key)};
+			int const cmp{::fast_io::containers::details::str_rbtree_compare_key(
+				static_cast<node_type *>(node)->key, key)};
 			if (cmp <= 0)
 			{
 				left_child = false;
@@ -207,9 +207,9 @@ public:
 
 	constexpr bool contains(string_view_type key) const noexcept
 	{
-		auto *node{::fast_io::containers::details::str_rbtree_lower_bound_node<node_type>(root_, key)};
+		auto *node{::fast_io::containers::details::str_rbtree_lower_bound_node<key_node_base_type>(root_, key)};
 		return node != nullptr &&
-			::fast_io::containers::details::str_rbtree_compare_node_key(static_cast<node_type *>(node), key) == 0;
+			::fast_io::containers::details::str_rbtree_compare_key(static_cast<node_type *>(node)->key, key) == 0;
 	}
 	constexpr size_type count(string_view_type key) const noexcept
 	{
@@ -279,9 +279,9 @@ public:
 	}
 	constexpr const_iterator find(string_view_type key) const noexcept
 	{
-		auto *node{::fast_io::containers::details::str_rbtree_lower_bound_node<node_type>(root_, key)};
+		auto *node{::fast_io::containers::details::str_rbtree_lower_bound_node<key_node_base_type>(root_, key)};
 		if (node != nullptr &&
-			::fast_io::containers::details::str_rbtree_compare_node_key(static_cast<node_type *>(node), key) == 0)
+			::fast_io::containers::details::str_rbtree_compare_key(static_cast<node_type *>(node)->key, key) == 0)
 		{
 			return {node, rightmost_};
 		}
@@ -293,11 +293,11 @@ public:
 	}
 	constexpr const_iterator lower_bound(string_view_type key) const noexcept
 	{
-		return {::fast_io::containers::details::str_rbtree_lower_bound_node<node_type>(root_, key), rightmost_};
+		return {::fast_io::containers::details::str_rbtree_lower_bound_node<key_node_base_type>(root_, key), rightmost_};
 	}
 	constexpr const_iterator upper_bound(string_view_type key) const noexcept
 	{
-		return {::fast_io::containers::details::str_rbtree_upper_bound_node<node_type>(root_, key), rightmost_};
+		return {::fast_io::containers::details::str_rbtree_upper_bound_node<key_node_base_type>(root_, key), rightmost_};
 	}
 	constexpr equal_range_result_t equal_range(string_view_type key) const noexcept
 	{
@@ -325,9 +325,9 @@ public:
 	constexpr size_type erase_key(string_view_type key) noexcept
 	{
 		size_type erased{};
-		auto *node{::fast_io::containers::details::str_rbtree_lower_bound_node<node_type>(root_, key)};
+		auto *node{::fast_io::containers::details::str_rbtree_lower_bound_node<key_node_base_type>(root_, key)};
 		while (node != nullptr &&
-			   ::fast_io::containers::details::str_rbtree_compare_node_key(static_cast<node_type *>(node), key) == 0)
+			   ::fast_io::containers::details::str_rbtree_compare_key(static_cast<node_type *>(node)->key, key) == 0)
 		{
 			node = this->erase_node_base(static_cast<node_type *>(node));
 			++erased;

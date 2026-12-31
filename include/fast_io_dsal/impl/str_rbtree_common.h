@@ -1,6 +1,6 @@
 #pragma once
 
-#include "rbtree_node.h"
+#include "ranked_rbtree_node.h"
 #include "associative_string.h"
 
 namespace fast_io::containers::details
@@ -11,6 +11,20 @@ struct str_rbtree_equal_range_result
 {
 	iteratortype first;
 	iteratortype second;
+};
+
+template <::std::integral chtype>
+struct str_rbtree_key_node_base : rbtree_node_base
+{
+	using char_type = chtype;
+	::fast_io::details::associative_string<char_type> key{};
+};
+
+template <::std::integral chtype>
+struct str_ranked_rbtree_key_node_base : ranked_rbtree_node_base
+{
+	using char_type = chtype;
+	::fast_io::details::associative_string<char_type> key{};
 };
 
 template <::std::integral chtype, typename mappedtype>
@@ -132,23 +146,25 @@ inline constexpr int str_rbtree_compare_strings(::fast_io::containers::basic_str
 	return 0;
 }
 
-template <typename nodetype>
-inline constexpr int str_rbtree_compare_node_key(nodetype const *node,
-												 ::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <::std::integral char_type>
+inline constexpr int str_rbtree_compare_key(
+	::fast_io::details::associative_string<char_type> const &node_key,
+	::fast_io::containers::basic_string_view<char_type> key) noexcept
 {
-	using char_type = typename nodetype::char_type;
 	return ::fast_io::containers::details::str_rbtree_compare_strings<char_type>(
-		::fast_io::containers::basic_string_view<char_type>{node->key.ptr, node->key.n}, key);
+		::fast_io::containers::basic_string_view<char_type>{node_key.ptr, node_key.n}, key);
 }
 
-template <typename nodetype>
-inline constexpr nodetype *str_rbtree_find_node(::fast_io::containers::details::rbtree_node_base *node,
-												::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <typename key_node_base>
+inline constexpr key_node_base *str_rbtree_find_node(
+	rbtree_node_base *node,
+	::fast_io::containers::basic_string_view<typename key_node_base::char_type> key) noexcept
 {
+	using char_type = typename key_node_base::char_type;
 	while (node != nullptr)
 	{
-		auto *typed{static_cast<nodetype *>(node)};
-		int const cmp{str_rbtree_compare_node_key(typed, key)};
+		auto *typed{static_cast<key_node_base *>(node)};
+		int const cmp{::fast_io::containers::details::str_rbtree_compare_key<char_type>(typed->key, key)};
 		if (cmp < 0)
 		{
 			node = node->right;
@@ -165,14 +181,16 @@ inline constexpr nodetype *str_rbtree_find_node(::fast_io::containers::details::
 	return nullptr;
 }
 
-template <typename nodetype>
-inline constexpr nodetype const *str_rbtree_find_node(::fast_io::containers::details::rbtree_node_base const *node,
-													  ::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <typename key_node_base>
+inline constexpr key_node_base const *str_rbtree_find_node(
+	rbtree_node_base const *node,
+	::fast_io::containers::basic_string_view<typename key_node_base::char_type> key) noexcept
 {
+	using char_type = typename key_node_base::char_type;
 	while (node != nullptr)
 	{
-		auto const *typed{static_cast<nodetype const *>(node)};
-		int const cmp{str_rbtree_compare_node_key(typed, key)};
+		auto const *typed{static_cast<key_node_base const *>(node)};
+		int const cmp{::fast_io::containers::details::str_rbtree_compare_key<char_type>(typed->key, key)};
 		if (cmp < 0)
 		{
 			node = node->right;
@@ -189,16 +207,17 @@ inline constexpr nodetype const *str_rbtree_find_node(::fast_io::containers::det
 	return nullptr;
 }
 
-template <typename nodetype>
-inline constexpr ::fast_io::containers::details::rbtree_node_base *str_rbtree_lower_bound_node(
-	::fast_io::containers::details::rbtree_node_base *node,
-	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <typename key_node_base>
+inline constexpr rbtree_node_base *str_rbtree_lower_bound_node(
+	rbtree_node_base *node,
+	::fast_io::containers::basic_string_view<typename key_node_base::char_type> key) noexcept
 {
-	::fast_io::containers::details::rbtree_node_base *result{};
+	using char_type = typename key_node_base::char_type;
+	rbtree_node_base *result{};
 	while (node != nullptr)
 	{
-		auto *typed{static_cast<nodetype *>(node)};
-		if (str_rbtree_compare_node_key(typed, key) < 0)
+		auto *typed{static_cast<key_node_base *>(node)};
+		if (::fast_io::containers::details::str_rbtree_compare_key<char_type>(typed->key, key) < 0)
 		{
 			node = node->right;
 		}
@@ -211,16 +230,17 @@ inline constexpr ::fast_io::containers::details::rbtree_node_base *str_rbtree_lo
 	return result;
 }
 
-template <typename nodetype>
-inline constexpr ::fast_io::containers::details::rbtree_node_base *str_rbtree_upper_bound_node(
-	::fast_io::containers::details::rbtree_node_base *node,
-	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <typename key_node_base>
+inline constexpr rbtree_node_base const *str_rbtree_lower_bound_node(
+	rbtree_node_base const *node,
+	::fast_io::containers::basic_string_view<typename key_node_base::char_type> key) noexcept
 {
-	::fast_io::containers::details::rbtree_node_base *result{};
+	using char_type = typename key_node_base::char_type;
+	rbtree_node_base const *result{};
 	while (node != nullptr)
 	{
-		auto *typed{static_cast<nodetype *>(node)};
-		if (str_rbtree_compare_node_key(typed, key) <= 0)
+		auto const *typed{static_cast<key_node_base const *>(node)};
+		if (::fast_io::containers::details::str_rbtree_compare_key<char_type>(typed->key, key) < 0)
 		{
 			node = node->right;
 		}
@@ -233,16 +253,17 @@ inline constexpr ::fast_io::containers::details::rbtree_node_base *str_rbtree_up
 	return result;
 }
 
-template <typename nodetype>
-inline constexpr ::fast_io::containers::details::rbtree_node_base const *str_rbtree_lower_bound_node(
-	::fast_io::containers::details::rbtree_node_base const *node,
-	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <typename key_node_base>
+inline constexpr rbtree_node_base *str_rbtree_upper_bound_node(
+	rbtree_node_base *node,
+	::fast_io::containers::basic_string_view<typename key_node_base::char_type> key) noexcept
 {
-	::fast_io::containers::details::rbtree_node_base const *result{};
+	using char_type = typename key_node_base::char_type;
+	rbtree_node_base *result{};
 	while (node != nullptr)
 	{
-		auto const *typed{static_cast<nodetype const *>(node)};
-		if (str_rbtree_compare_node_key(typed, key) < 0)
+		auto *typed{static_cast<key_node_base *>(node)};
+		if (::fast_io::containers::details::str_rbtree_compare_key<char_type>(typed->key, key) <= 0)
 		{
 			node = node->right;
 		}
@@ -255,16 +276,17 @@ inline constexpr ::fast_io::containers::details::rbtree_node_base const *str_rbt
 	return result;
 }
 
-template <typename nodetype>
-inline constexpr ::fast_io::containers::details::rbtree_node_base const *str_rbtree_upper_bound_node(
-	::fast_io::containers::details::rbtree_node_base const *node,
-	::fast_io::containers::basic_string_view<typename nodetype::char_type> key) noexcept
+template <typename key_node_base>
+inline constexpr rbtree_node_base const *str_rbtree_upper_bound_node(
+	rbtree_node_base const *node,
+	::fast_io::containers::basic_string_view<typename key_node_base::char_type> key) noexcept
 {
-	::fast_io::containers::details::rbtree_node_base const *result{};
+	using char_type = typename key_node_base::char_type;
+	rbtree_node_base const *result{};
 	while (node != nullptr)
 	{
-		auto const *typed{static_cast<nodetype const *>(node)};
-		if (str_rbtree_compare_node_key(typed, key) <= 0)
+		auto const *typed{static_cast<key_node_base const *>(node)};
+		if (::fast_io::containers::details::str_rbtree_compare_key<char_type>(typed->key, key) <= 0)
 		{
 			node = node->right;
 		}
